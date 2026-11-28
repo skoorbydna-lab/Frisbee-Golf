@@ -52,6 +52,9 @@
   .bars div.top{background:var(--gold)}
   .legend{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13px;align-items:center;margin-top:6px}
   .legend i{font-style:normal;font-size:18px;text-align:center}
+  .gamesBar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+  .gamesBar>*{flex:1 1 auto;text-align:center;padding:5px 4px;border:2.5px solid #1a1530;border-radius:11px;background:#fff;color:#1a1530;font:600 12px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 0 #1a1530;white-space:nowrap;cursor:pointer}
+  .gamesBar>.on,.gamesBar>.here{background:#ffcc1f}
 </style>
 </head>
 <body>
@@ -70,6 +73,7 @@
 
 <div class="overlay" id="menu">
   <div class="card">
+    <div class="gamesBar" id="gamesBar"><a href="../?sport=disc" class="">🥏 Disc golf</a><a href="../?sport=golf" class="">⛳ Golf</a><a href="../bowling/" class="">🎳 Bowling</a><a href="../baseball/" class="here">⚾ Baseball</a></div>
     <h1>⚾ Home Run Derby</h1>
     <p style="opacity:.75;margin-top:3px">The ball flies in. Swipe through it. Hit it a mile.</p>
     <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
@@ -78,7 +82,6 @@
     <button class="btn green" id="mPractice">🎯 Practice<small>Endless swings. Your longest hit still counts on the leaderboard.</small></button>
     <button class="btn blue" id="mBoard">🏆 Leaderboard<small>Longest single hit, and best average over 10 swings.</small></button>
     <button class="btn grey" id="mHow">❓ How to play</button>
-    <a class="btn grey" id="mGames" href="../" style="background:#7a4fd6">🥏 More games<small>Disc golf, golf and bowling</small></a>
     <div class="row" style="margin-top:10px"><button class="chip hidden" id="setView"></button><button class="chip hidden" id="setRing"></button><button class="chip" id="setSnd">Sound: On</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
   </div>
 </div>
@@ -740,7 +743,7 @@ $('passAdd').onclick = ()=>{ if(passList.length < 4){ passList.push('Player ' + 
 $('passDel').onclick = ()=>{ if(passList.length > 2){ passList.pop(); renderPass(); } };
 $('passGo').onclick = ()=>startSet('pass', passList.map((n, i)=>(n.trim() || 'Player ' + (i + 1)).slice(0, 14)));
 $('passBack').onclick = ()=>$('passScreen').classList.add('hidden');
-if(!/\/baseball\/?/.test(location.pathname)) $('mGames').classList.add('hidden');
+if(!/\/baseball\/?/.test(location.pathname)) $('gamesBar').classList.add('hidden');
 
 // ---------- end of a derby ----------
 async function endSet(){

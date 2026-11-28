@@ -82,6 +82,9 @@
   .pdot{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);vertical-align:-1px;margin-right:4px}
   #fade{position:fixed;inset:0;background:#fff8e8;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
   #loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;font-size:18px}
+  .gamesBar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+  .gamesBar>*{flex:1 1 auto;text-align:center;padding:5px 4px;border:2.5px solid #1a1530;border-radius:11px;background:#fff;color:#1a1530;font:600 12px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 0 #1a1530;white-space:nowrap;cursor:pointer}
+  .gamesBar>.on,.gamesBar>.here{background:#ffcc1f}
 </style>
 </head>
 <body>
@@ -157,7 +160,7 @@
 
 <div class="overlay" id="menuScreen">
   <div class="card">
-    <div class="row" id="sportRow" style="margin-bottom:8px"><button class="chip" data-sport="disc">🥏 Disc golf</button><button class="chip" data-sport="golf">⛳ Golf</button></div>
+    <div class="gamesBar" id="sportRow"><button data-sport="disc">🥏 Disc golf</button><button data-sport="golf">⛳ Golf</button><a href="bowling/" class="other">🎳 Bowling</a><a href="baseball/" class="other">⚾ Baseball</a></div>
     <h1 id="gameTitle">Disc Golf Tour</h1>
     <p style="opacity:.7;margin-top:2px">54 holes · 4 courses · open, canyon &amp; island</p>
     <div class="row" id="courseRow" style="margin-top:8px">
@@ -172,8 +175,6 @@
     <button class="tour t-teal" id="localBtn">👥 Pass &amp; play<small>2–4 players on one phone. Furthest from the basket throws next.</small></button>
     <button class="tour t-grey" id="golferBtn">🧑 Your golfer<small>Change your golfer's look, name and build.</small></button>
     <button class="tour t-grey" id="recordsBtn">📜 Records<small>Best rounds on each course, longest drives and longest hole-outs.</small></button>
-    <a class="tour t-pink" id="bowlingBtn" href="bowling/" style="text-decoration:none;display:block">🎳 Strike Night Bowling<small>Ten-pin bowling: swing back, swing through. Solo, vs CPU, pass &amp; play or online.</small></a>
-    <a class="tour t-orange" id="baseballBtn" href="baseball/" style="text-decoration:none;display:block">⚾ Home Run Derby<small>Swipe to swing. Time it, angle it, and bounce it off trampolines and cannons.</small></a>
     <button class="tour t-green" id="rangeBtn">🎯 Driving range<small>Unlimited throws at target baskets, with a breakdown of every flick.</small></button>
     <button class="tour t-grey" id="practiceBtn">Practice round<small>The round you picked above, no opponents, gentle preset winds.</small></button>
     <div class="row" style="margin-top:10px"><button class="chip setX">Invert left/right: Off</button><button class="chip setY">Invert up/down: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setG">Graphics: Realistic</button></div><div class="row" style="margin-top:6px"><button class="chip setS">Throw stats in rounds: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setW">Opponents' throws: watch</button></div><div class="row" style="margin-top:6px"><button class="chip fsBtn">⛶ Full screen</button></div>
@@ -2203,6 +2204,7 @@ function renderSportPicker(){
   $('gameTitle').textContent = sp==='golf' ? 'Golf Tour' : 'Disc Golf Tour';
 }
 document.querySelectorAll('[data-sport]').forEach(b=>b.addEventListener('click', ()=>{ settings.sport = b.dataset.sport; try{ localStorage.setItem(SET_KEY, JSON.stringify(settings)); }catch(e){} renderSportPicker(); }));
+try{ const sq = new URLSearchParams(location.search).get('sport'); if(sq==='golf' || sq==='disc'){ settings.sport = sq; localStorage.setItem(SET_KEY, JSON.stringify(settings)); } }catch(e){}
 renderSportPicker();
 // ---------- which holes this round uses ----------
 let RH = C.HOLES.slice(0, 9), roundIdx = [0,1,2,3,4,5,6,7,8];
@@ -3431,7 +3433,7 @@ function openOnline(code, hint){
   $('onlineScreen').classList.remove('hidden');
   setTimeout(()=>{ if(!window.mqtt) libReady(); }, 3000);
 }
-if(!/github\.io$/.test(location.hostname)) $('bowlingBtn').classList.add('hidden'); if(!/github\.io$/.test(location.hostname)) $('baseballBtn').classList.add('hidden');     // bowling lives next door on the GitHub site
+if(!/github\.io$/.test(location.hostname)) document.querySelectorAll('#sportRow .other').forEach(a=>a.classList.add('hidden'));     // the other games live next door on the GitHub site     // bowling lives next door on the GitHub site
 $('onlineBtn').addEventListener('click', ()=>openOnline(''));
 $('olHost').addEventListener('click', hostGame);
 $('olJoin').addEventListener('click', ()=>joinGame('', net.hint));

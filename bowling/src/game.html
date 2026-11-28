@@ -60,6 +60,9 @@
   #stats{position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));margin:auto;max-width:420px;font-size:13px;line-height:1.35;pointer-events:auto}
   #stats .r{display:flex;justify-content:space-between;gap:8px}
   .big{font-size:42px;font-weight:700;text-align:center;line-height:1.1}
+  .gamesBar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+  .gamesBar>*{flex:1 1 auto;text-align:center;padding:5px 4px;border:2.5px solid #1a1530;border-radius:11px;background:#fff;color:#1a1530;font:600 12px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 0 #1a1530;white-space:nowrap;cursor:pointer}
+  .gamesBar>.on,.gamesBar>.here{background:#ffcc1f}
 </style>
 </head>
 <body>
@@ -89,6 +92,7 @@
 
 <div class="overlay" id="menu">
   <div class="card">
+    <div class="gamesBar" id="gamesBar"><a href="../?sport=disc" class="">🥏 Disc golf</a><a href="../?sport=golf" class="">⛳ Golf</a><a href="../bowling/" class="here">🎳 Bowling</a><a href="../baseball/" class="">⚾ Baseball</a></div>
     <h1>Strike Night</h1>
     <p style="margin:2px 0 10px;font-weight:600">🎳 Ten-pin bowling</p>
     <button class="btn" id="mSolo">Play<small>One player, ten frames</small></button>
@@ -98,7 +102,7 @@
     <button class="btn" id="mOnline" style="background:#6b4fd8">🌐 Online<small>2 to 4 players on their own phones</small></button>
     <button class="btn grey" id="mBoard">🏆 Leaderboard</button>
     <button class="btn grey" id="mHow">How to bowl</button>
-    <a class="btn grey" id="mFrisbee" href="../" style="text-decoration:none;text-align:center;background:#2f9e4a">🥏 Disc Golf &amp; ⛳ Golf<small>Back to the golf games</small></a>
+    
     <div class="row" style="margin-top:10px"><button class="chip" id="hand">Right-handed</button><button class="chip" id="ring">Timing ring: on</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
     <div class="row"><button class="chip" id="guide">Aim guide: on</button><button class="chip" id="sound">Sound: on</button></div>
     <p id="best" style="font-size:13px;opacity:.75;text-align:center"></p>
@@ -1099,7 +1103,7 @@ $('boardClose').onclick = ()=>$('board').classList.add('hidden');
 // idle scene behind the menu
 world = E.newWorld(); bowler.root.position.set(bowlerX(), 0, 3.4); poseBowler(0);
 camera.position.copy(camPos); camera.lookAt(camLook);
-if(!/\/bowling\/?/.test(location.pathname)) $('mFrisbee').classList.add('hidden');     // the link back only makes sense on the GitHub site
+if(!/\/bowling\/?/.test(location.pathname)) $('gamesBar').classList.add('hidden');     // the link back only makes sense on the GitHub site
 { const q = new URLSearchParams(location.search), j = q.get('join'), sv = loadSession();
   if(sv && (!j || j.toUpperCase()===sv.code)) rejoin(sv);
   else if(j){ history.replaceState(null, '', location.pathname); openOnline(j.toUpperCase().slice(0,4), q.get('b')); } }
