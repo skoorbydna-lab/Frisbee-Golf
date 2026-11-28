@@ -71,7 +71,7 @@
 <div class="overlay" id="menu">
   <div class="card">
     <h1>⚾ Home Run Derby</h1>
-    <p style="opacity:.75;margin-top:3px">Swipe to swing. Time it, angle it, hit it a mile.</p>
+    <p style="opacity:.75;margin-top:3px">The ball flies in. Swipe through it. Hit it a mile.</p>
     <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
     <button class="btn" id="mDerby">⚾ Derby: 10 swings<small>Your average and your longest hit go on the world leaderboard.</small></button>
     <button class="btn alt" id="mPass">👥 Pass &amp; play<small>2–4 players on one phone, 10 swings each, taking turns.</small></button>
@@ -79,8 +79,7 @@
     <button class="btn blue" id="mBoard">🏆 Leaderboard<small>Longest single hit, and best average over 10 swings.</small></button>
     <button class="btn grey" id="mHow">❓ How to play</button>
     <a class="btn grey" id="mGames" href="../" style="background:#7a4fd6">🥏 More games<small>Disc golf, golf and bowling</small></a>
-    <div class="row" style="margin-top:10px"><button class="chip" id="setView">View: Batter &amp; pitcher</button></div>
-    <div class="row"><button class="chip" id="setRing">Timing ring: On</button><button class="chip" id="setSnd">Sound: On</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
+    <div class="row" style="margin-top:10px"><button class="chip hidden" id="setView"></button><button class="chip hidden" id="setRing"></button><button class="chip" id="setSnd">Sound: On</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
   </div>
 </div>
 
@@ -97,12 +96,12 @@
 <div class="overlay hidden" id="howScreen">
   <div class="card">
     <h2>❓ How to play</h2>
-    <p>⚾ The pitcher winds up and throws from the right. <b>Swipe left → right</b> across the screen to swing.</p>
-    <p>⏱️ <b>Timing</b> is everything: swing as the ball reaches the ring at the plate. Early hits fly low, late hits pop up, and way off is a foul or a strike.</p>
-    <p>💪 <b>Speed</b> of your swipe is power. The harder you swing, the tighter the timing.</p>
-    <p>📐 <b>Angle</b> of your swipe is the launch angle. Flat swipes give line drives; about 30° up goes furthest.</p>
-    <p>📏 Your distance is where the ball <b>finally stops</b>, bounces and roll included. Carry it past the yellow 120 m line in the air for a <b>home run</b>.</p>
-    <p>⚾ <b>View: Just the ball</b> (in the menu): no players. The ball flies in from the right edge and you <b>swipe through the ball itself</b>. Through the middle is the sweet spot; underneath pops it up, over the top drives it into the ground. Distance is measured from where you hit it.</p>
+    <p>⚾ The ball flies in from the right edge (a flashing arrow counts it in). <b>Swipe through the ball</b>, left → right.</p>
+    <p>🎯 <b>Where you hit it</b>: through the middle is the sweet spot. Underneath pops it up higher, over the top drives it lower, and only clipping the edge is a foul tip.</p>
+    <p>💪 <b>Speed</b> of your swipe is power. The harder you swing, the smaller the sweet spot.</p>
+    <p>📐 <b>Angle</b> of your swipe sets the launch angle. About 35° up goes furthest.</p>
+    <p>📏 Distance is measured from where you hit the ball to where it <b>finally stops</b>, bounces and roll included. Carry it past the yellow 120 m line in the air for a <b>home run</b>.</p>
+    <p>❌ Swipe and miss is a strike (0 m). No swipe at all and you get the pitch again.</p>
     <button class="btn" id="howClose">Got it</button>
   </div>
 </div>
@@ -151,9 +150,9 @@ addEventListener('resize', resize); resize();
 
 // ---------- settings ----------
 const settings = (()=>{ try{ return Object.assign({ring:true, sound:true, view:'people'}, JSON.parse(localStorage.getItem('hrd-settings')) || {}); }catch(e){ return {ring:true, sound:true, view:'people'}; } })();
-const BO = ()=>settings.view==='ball';
+const BO = ()=>true;   // the batter & pitcher view has gone: you swipe through the ball itself
 function saveSettings(){ try{ localStorage.setItem('hrd-settings', JSON.stringify(settings)); }catch(e){} }
-function renderSettings(){ $('setView').textContent = BO() ? 'View: Just the ball' : 'View: Batter & pitcher'; $('setRing').classList.toggle('hidden', BO()); $('setRing').textContent = 'Timing ring: ' + (settings.ring ? 'On' : 'Off'); $('setSnd').textContent = 'Sound: ' + (settings.sound ? 'On' : 'Off'); }
+function renderSettings(){ $('setRing').textContent = 'Timing ring: ' + (settings.ring ? 'On' : 'Off'); $('setSnd').textContent = 'Sound: ' + (settings.sound ? 'On' : 'Off'); }
 $('setRing').onclick = ()=>{ settings.ring = !settings.ring; saveSettings(); renderSettings(); };
 $('setView').onclick = ()=>{ settings.view = BO() ? 'people' : 'ball'; saveSettings(); renderSettings(); };
 $('setSnd').onclick = ()=>{ settings.sound = !settings.sound; saveSettings(); renderSettings(); };
@@ -644,7 +643,10 @@ $('endBoard').onclick = ()=>openBoard('set');
 
 // ================= leaderboard (local + shared via Firebase, like Bowling) =================
 const FB_CONFIG = {apiKey:'AIzaSyDv3JfyJWQ6BFJ03WQIK4OJ4OnQWNY5uNo', authDomain:'javelin-toss-fe81d.firebaseapp.com', projectId:'javelin-toss-fe81d', storageBucket:'javelin-toss-fe81d.firebasestorage.app', messagingSenderId:'310679295817', appId:'1:310679295817:web:65a93e4940e62a5ae5ac98'};
-const cloud = {db:null, loading:null, Q:'hrd-cloudq'}, LB = {hit:'hrd-hits', set:'hrd-sets'}, COL = {hit:'hr_hits', set:'hr_sets'};
+// Season 2 (just-the-ball version): a fresh board. Old entries can't be deleted, so new ones carry an invisible
+// marker at the end of 'how' and the boards only show marked entries. Phone records start again under new keys.
+const S2 = '\u2060', isS2 = how=>String(how || '').endsWith(S2), howTxt = h=>String(h || '').replace(S2, '');
+const cloud = {db:null, loading:null, Q:'hrd2-cloudq'}, LB = {hit:'hrd2-hits', set:'hrd2-sets'}, COL = {hit:'hr_hits', set:'hr_sets'};
 function cloudInit(){
   if(cloud.db) return Promise.resolve(cloud.db); if(cloud.loading) return cloud.loading;
   const load = src=>new Promise((ok, bad)=>{ try{ const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ()=>bad(new Error('offline')); document.head.appendChild(sc); }catch(e){ bad(e); } });
@@ -657,9 +659,9 @@ function cloudQ(){ try{ return JSON.parse(localStorage.getItem(cloud.Q)) || []; 
 function cloudSetQ(q){ try{ localStorage.setItem(cloud.Q, JSON.stringify(q.slice(-30))); }catch(e){} }
 // what has actually reached the world board, per kind and name, so nothing is lost if a send fails
 const valOf = it=>it.k==='hit' ? it.d.d : it.d.a;
-function sentAll(){ try{ return JSON.parse(localStorage.getItem('hrd-sent')) || {}; }catch(e){ return {}; } }
+function sentAll(){ try{ return JSON.parse(localStorage.getItem('hrd2-sent')) || {}; }catch(e){ return {}; } }
 function sentBest(k, n){ return sentAll()[k + '|' + n] || 0; }
-function markSent(k, n, v){ const o = sentAll(); if(v > (o[k + '|' + n] || 0)){ o[k + '|' + n] = v; try{ localStorage.setItem('hrd-sent', JSON.stringify(o)); }catch(e){} } }
+function markSent(k, n, v){ const o = sentAll(); if(v > (o[k + '|' + n] || 0)){ o[k + '|' + n] = v; try{ localStorage.setItem('hrd2-sent', JSON.stringify(o)); }catch(e){} } }
 // queue a score for the world board if it beats what this name already has there (or waiting to go)
 function queueBest(k, d){ const v = valOf({k, d}); if(!(v > 0)) return false;
   const q = cloudQ(), waiting = Math.max(0, ...q.filter(it=>it.k===k && it.d.n===d.n).map(valOf));
@@ -676,29 +678,29 @@ async function flushNow(){
 }
 // one-off repair: averages that were dropped while the rules were being set up get re-sent;
 // longest hits already went up, so just remember them as sent
-(()=>{ if(!localStorage.getItem('hrd-sent')){ loadL('hit').forEach(h=>markSent('hit', h.name, h.d)); markSent('hit', '_', 0.0001); }
+(()=>{ if(!localStorage.getItem('hrd2-sent')){ loadL('hit').forEach(h=>markSent('hit', h.name, h.d)); markSent('hit', '_', 0.0001); }
   // every time the game opens: any best average on this phone that hasn't reached the world board goes (again)
   const best = {}; loadL('set').forEach(x=>{ if(!best[x.name] || x.a > best[x.name].a) best[x.name] = x; });
-  Object.values(best).forEach(x=>queueBest('set', {n:x.name, a:x.a, b:x.b, how:x.how || 'Derby'})); })();
+  Object.values(best).forEach(x=>queueBest('set', {n:x.name, a:x.a, b:x.b, how:x.how || 'Derby' + S2})); })();
 setTimeout(()=>{ if(cloudQ().length) cloudFlush().catch(()=>{}); }, 3000);
 function loadL(k){ try{ return JSON.parse(localStorage.getItem(LB[k])) || []; }catch(e){ return []; } }
 function saveL(k, a){ try{ localStorage.setItem(LB[k], JSON.stringify(a.slice(0, 30))); }catch(e){} }
 async function recordHit(p, d){
-  if(d <= 0) return; const how = MODE_HOW[mode] + (BO() ? ' · ball only' : ''), hits = loadL('hit'), pb = Math.max(0, ...hits.filter(h=>h.name===p.name).map(h=>h.d));
+  if(d <= 0) return; const how = MODE_HOW[mode] + S2, hits = loadL('hit'), pb = Math.max(0, ...hits.filter(h=>h.name===p.name).map(h=>h.d));
   hits.push({name:p.name, d, how, when:Date.now()}); hits.sort((a, b)=>b.d - a.d); saveL('hit', hits);
   if(queueBest('hit', {n:p.name, d, how}) || d > pb){
     if(pb > 0) setTimeout(()=>{ if(state==='result') hint(`⭐ New personal longest hit: <b>${d.toFixed(1)} m</b>`); }, 700);
-    try{ await cloudFlush(); const db = await cloudInit(); const better = (await db.collection('hr_hits').where('d', '>', d).count().get()).data().count;
+    try{ await cloudFlush(); const db = await cloudInit(); const better = (await db.collection('hr_hits').where('d', '>', d).orderBy('d', 'desc').limit(300).get()).docs.filter(x=>isS2(x.get('how'))).length;
       if(better < 10 && state==='result') hint(`🌍 World #${better + 1} longest hit! <b>${d.toFixed(1)} m</b>`); }catch(e){} }
 }
 async function recordSet(){
   if(mode==='practice') return [];
   const sets = loadL('set'), out = [];
   players.forEach((p, i)=>{ const a = Math.round(p.hits.reduce((x, y)=>x + y, 0)) / 10, b = Math.max(...p.hits), pb = Math.max(0, ...sets.filter(s=>s.name===p.name).map(s=>s.a));
-    const how = MODE_HOW[mode] + (BO() ? ' · ball only' : ''); sets.push({name:p.name, a, b, how, when:Date.now()});
+    const how = MODE_HOW[mode] + S2; sets.push({name:p.name, a, b, how, when:Date.now()});
     const e = {i, a, pb:a > pb && pb > 0}; queueBest('set', {n:p.name, a, b, how}); out.push(e); });
   sets.sort((x, y)=>y.a - x.a); saveL('set', sets);
-  try{ await cloudFlush(); const db = await cloudInit(); for(const e of out){ e.rank = (await db.collection('hr_sets').where('a', '>', e.a).count().get()).data().count + 1; } }catch(err){}
+  try{ await cloudFlush(); const db = await cloudInit(); for(const e of out){ e.rank = (await db.collection('hr_sets').where('a', '>', e.a).orderBy('a', 'desc').limit(300).get()).docs.filter(x=>isS2(x.get('how'))).length + 1; } }catch(err){}
   return out;
 }
 let boardKind = 'hit', boardWho = 'world', boardReq = 0;
@@ -707,16 +709,16 @@ function renderBoard(){
   document.querySelectorAll('[data-bk]').forEach(b=>{ b.classList.toggle('on', b.dataset.bk===boardKind); b.onclick = ()=>{ boardKind = b.dataset.bk; renderBoard(); }; });
   document.querySelectorAll('[data-bw]').forEach(b=>{ b.classList.toggle('on', b.dataset.bw===boardWho); b.onclick = ()=>{ boardWho = b.dataset.bw; renderBoard(); }; });
   const dd = t=>new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short'}), hit = boardKind==='hit';
-  const draw = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${esc(e.how || '')}${!hit && e.b ? ' · longest ' + Number(e.b).toFixed(1) + ' m' : ''} · ${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${Number(hit ? e.d : e.a).toFixed(1)} m</td></tr>`).join('')
+  const draw = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${esc(howTxt(e.how))}${!hit && e.b ? ' · longest ' + Number(e.b).toFixed(1) + ' m' : ''} · ${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${Number(hit ? e.d : e.a).toFixed(1)} m</td></tr>`).join('')
     : `<tr><td>–</td><td>Nothing yet. ${hit ? 'Hit one to get on the board!' : 'Finish a derby to get on the board!'}</td><td></td></tr>`; };
   $('boardFoot').textContent = (hit ? 'Longest single hit, measured where the ball finally stops. Derby and practice both count.' : 'Average distance over a 10-swing derby (misses and fouls count as 0).') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
   const wait = cloudQ().filter(it=>it.k===boardKind);
   if(wait.length) $('boardFoot').textContent += ' ⏳ Waiting to send: ' + wait.map(it=>`${it.d.n} ${valOf(it).toFixed(1)} m` + (it.err ? ` (tried ${it.tries}×: ${it.err})` : '')).join(', ');
   if(boardWho==='phone'){ draw(loadL(boardKind)); return; }
   const my = ++boardReq; $('boardList').innerHTML = '<tr><td>…</td><td>Loading…</td><td></td></tr>';
-  cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(10).get()).then(snap=>{ if(my!==boardReq) return;
+  cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(300).get()).then(snap=>{ if(my!==boardReq) return;
     if(!cloudQ().some(it=>it.k===boardKind)) $('boardFoot').textContent = $('boardFoot').textContent.replace(/ ⏳.*$/, '');
-    draw(snap.docs.map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a')), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
+    draw(snap.docs.filter(x=>isS2(x.get('how'))).map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a')), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
     .catch(()=>{ if(my===boardReq) $('boardList').innerHTML = '<tr><td>📡</td><td>Couldn\'t reach the leaderboard. Check your connection, or look at This phone.</td><td></td></tr>'; });
 }
 $('mBoard').onclick = ()=>openBoard();

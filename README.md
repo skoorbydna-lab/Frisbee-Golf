@@ -56,9 +56,8 @@ Ten-pin bowling in the same style, in [`bowling/`](bowling/). **Play:** https://
 
 ## Home Run Derby ⚾
 Side-on baseball hitting, in [`baseball/`](baseball/). **Play:** https://skoorbydna-lab.github.io/Frisbee-Golf/baseball/
-- **Swing (Batter & pitcher view):** the pitcher throws from the right (fastball, changeup, curveball, slider). Swipe **left → right**; the moment of the swipe is your timing (a ring closes on the plate), its speed is power and its angle is the launch angle. Harder swings have a tighter sweet spot. Way off is a foul or a strike.
-- **Just the ball view:** no players; the ball flies in from the right edge and you swipe *through the ball*. Where the finger crosses it matters: centre is the sweet spot, underneath pops it up, over the top tops it. Distance is measured from where you hit it.
+- **Swing:** the ball flies in from the right edge (fastball, changeup, curveball, slider) and you swipe *through the ball*. Where the finger crosses it matters: centre is the sweet spot, underneath pops it up, over the top tops it, the very edge is a foul tip. Swipe speed is power and swipe angle the launch angle (~35° is best). Distance is measured from where you hit it.
 - **Field:** plain grass, no fence or obstacles. Distance is where the ball finally stops; carry it past the 120 m line for a home run.
 - **Modes:** Derby (10 swings, average ÷10), Pass & play (2–4), Practice. Full screen button in the menu.
-- **Leaderboard:** longest single hit (`hr_hits`: n, d, how, t) and best 10-swing average (`hr_sets`: n, a, b, how, t) in Firebase, plus this phone. Personal bests only; anything refused is kept and re-sent.
-- Build: `cd baseball && python3 build.py`. Tests: `node tests/carry.js` (engine), `node tests/game_test.js` and `node tests/ball_test.js` (full derbies by real swipes in each view), `node tests/cloud_test.js` (leaderboard sending), after extracting the scripts to `/tmp/hr0.js` and `/tmp/hr1.js`.
+- **Leaderboard:** longest single hit (`hr_hits`: n, d, how, t) and best 10-swing average (`hr_sets`: n, a, b, how, t) in Firebase, plus this phone. Personal bests only; anything refused is kept and re-sent. Season 2 (this version) marks its entries with an invisible U+2060 at the end of `how`, and the boards show only those, so the old batter-view scores are hidden.
+- Build: `cd baseball && python3 build.py`. Tests: `node tests/carry.js` (engine), `node tests/ball_test.js` (a full derby by real swipes), `node tests/cloud_test.js` (leaderboard sending), after extracting the scripts to `/tmp/hr0.js` and `/tmp/hr1.js`.
