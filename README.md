@@ -61,3 +61,6 @@ Side-on baseball hitting, in [`baseball/`](baseball/). **Play:** https://skoorby
 - **Modes:** Derby (10 swings, average ÷10), Pass & play (2–4), Practice. Full screen button in the menu.
 - **Leaderboard:** longest single hit (`hr_hits`: n, d, how, t) and best 10-swing average (`hr_sets`: n, a, b, how, t) in Firebase, plus this phone. Personal bests only; anything refused is kept and re-sent. Season 2 (this version) marks its entries with an invisible U+2060 at the end of `how`, and the boards show only those, so the old batter-view scores are hidden.
 - Build: `cd baseball && python3 build.py`. Tests: `node tests/carry.js` (engine), `node tests/ball_test.js` (a full derby by real swipes), `node tests/cloud_test.js` (leaderboard sending), after extracting the scripts to `/tmp/hr0.js` and `/tmp/hr1.js`.
+
+## Publishing
+After building any of the games, run `python3 stamp.py` from the repo root. It stamps all three pages with a version and writes `version.txt` beside each; a phone showing an older cached copy reloads into the new one when the game opens.
