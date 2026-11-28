@@ -95,7 +95,7 @@
     <p>⏱️ <b>Timing</b> is everything: swing as the ball reaches the ring at the plate. Early hits fly low, late hits pop up, and way off is a foul or a strike.</p>
     <p>💪 <b>Speed</b> of your swipe is power. The harder you swing, the tighter the timing.</p>
     <p>📐 <b>Angle</b> of your swipe is the launch angle. Flat swipes give line drives; about 30° up goes furthest.</p>
-    <p>📏 Your distance is where the ball <b>finally stops</b>, after all its bounces. Over the 120 m fence is a home run, and then the gadgets start:</p>
+    <p>📏 Your distance is where the ball <b>finally stops</b>, after all its bounces. Over the 120 m fence is a home run (hit the wall and it bounces back), and then the boosters start:</p>
     <div class="legend">
       <i>🟩</i><span><b>Trampoline</b>: launches the ball back up (3 times each)</span>
       <i>⏩</i><span><b>Boost pad</b>: a big shove forward if you bounce or roll over it</span>
@@ -103,10 +103,6 @@
       <i>🎈</i><span><b>Balloon</b>: pop it in the air for an upward kick</span>
       <i>💣</i><span><b>Cannon</b>: land in it and get fired 40 m/s up the field</span>
       <i>🛣️</i><span><b>Car park</b>: fast and bouncy, it rolls for ages</span>
-      <i>📦</i><span><b>Container</b>: hit the side and you bounce back; land on top and roll on</span>
-      <i>🌾</i><span><b>Hay bale</b>: the ball sticks. Game over for that hit</span>
-      <i>💧</i><span><b>Pond</b>: splash, it stops dead</span>
-      <i>🏖️</i><span><b>Sand</b>: kills the bounce</span>
     </div>
     <p>🗺️ The strip at the top maps the gadgets. Each derby gets a new layout, the same for all 10 swings, so you can learn it.</p>
     <button class="btn" id="howClose">Got it</button>
@@ -611,18 +607,39 @@ function cloudInit(){
 }
 function cloudQ(){ try{ return JSON.parse(localStorage.getItem(cloud.Q)) || []; }catch(e){ return []; } }
 function cloudSetQ(q){ try{ localStorage.setItem(cloud.Q, JSON.stringify(q.slice(-30))); }catch(e){} }
-async function cloudFlush(){
-  const q = cloudQ(); if(!q.length) return; const db = await cloudInit(), left = [];
-  for(const it of q){ try{ await db.collection(COL[it.k]).add(Object.assign({}, it.d, {t:firebase.firestore.FieldValue.serverTimestamp()})); }catch(e){ if(e && e.code==='permission-denied') continue; left.push(it); } }
-  cloudSetQ(left);
+// what has actually reached the world board, per kind and name, so nothing is lost if a send fails
+const valOf = it=>it.k==='hit' ? it.d.d : it.d.a;
+function sentAll(){ try{ return JSON.parse(localStorage.getItem('hrd-sent')) || {}; }catch(e){ return {}; } }
+function sentBest(k, n){ return sentAll()[k + '|' + n] || 0; }
+function markSent(k, n, v){ const o = sentAll(); if(v > (o[k + '|' + n] || 0)){ o[k + '|' + n] = v; try{ localStorage.setItem('hrd-sent', JSON.stringify(o)); }catch(e){} } }
+// queue a score for the world board if it beats what this name already has there (or waiting to go)
+function queueBest(k, d){ const v = valOf({k, d}); if(!(v > 0)) return false;
+  const q = cloudQ(), waiting = Math.max(0, ...q.filter(it=>it.k===k && it.d.n===d.n).map(valOf));
+  if(v <= Math.max(sentBest(k, d.n), waiting)) return false;
+  cloudSetQ(q.filter(it=>!(it.k===k && it.d.n===d.n)).concat([{k, d}])); return true; }
+let flushing = null;
+function cloudFlush(){ if(!flushing) flushing = flushNow().finally(()=>{ flushing = null; }); return flushing; }
+async function flushNow(){
+  const q = cloudQ(); if(!q.length) return; const db = await cloudInit(), done = [];
+  for(const it of q){ try{ await db.collection(COL[it.k]).add(Object.assign({}, it.d, {t:firebase.firestore.FieldValue.serverTimestamp()})); markSent(it.k, it.d.n, valOf(it)); done.push(it); }
+    catch(e){ if(e && e.code==='permission-denied'){ it.tries = (it.tries || 0) + 1; if(it.tries >= 8) done.push(it); } } }
+  const same = (a, b)=>a.k===b.k && a.d.n===b.d.n, tries = it=>(q.find(x=>same(x, it) && valOf(x)===valOf(it)) || {}).tries;
+  cloudSetQ(cloudQ().filter(it=>!done.some(d=>same(d, it) && valOf(d) >= valOf(it))).map(it=>Object.assign(it, tries(it) ? {tries:tries(it)} : {})));
 }
-setTimeout(()=>{ if(cloudQ().length) cloudFlush().catch(()=>{}); }, 4000);
+// one-off repair: averages that were dropped while the rules were being set up get re-sent;
+// longest hits already went up, so just remember them as sent
+(()=>{ if(localStorage.getItem('hrd-sent')) return;
+  loadL('hit').forEach(h=>markSent('hit', h.name, h.d));
+  const best = {}; loadL('set').forEach(x=>{ if(!best[x.name] || x.a > best[x.name].a) best[x.name] = x; });
+  if(!Object.keys(best).length) markSent('hit', '_', 0.0001);
+  Object.values(best).forEach(x=>queueBest('set', {n:x.name, a:x.a, b:x.b, how:x.how || 'Derby'})); })();
+setTimeout(()=>{ if(cloudQ().length) cloudFlush().catch(()=>{}); }, 3000);
 function loadL(k){ try{ return JSON.parse(localStorage.getItem(LB[k])) || []; }catch(e){ return []; } }
 function saveL(k, a){ try{ localStorage.setItem(LB[k], JSON.stringify(a.slice(0, 30))); }catch(e){} }
 async function recordHit(p, d){
   if(d <= 0) return; const how = MODE_HOW[mode], hits = loadL('hit'), pb = Math.max(0, ...hits.filter(h=>h.name===p.name).map(h=>h.d));
   hits.push({name:p.name, d, how, when:Date.now()}); hits.sort((a, b)=>b.d - a.d); saveL('hit', hits);
-  if(d > pb){ cloudSetQ(cloudQ().concat([{k:'hit', d:{n:p.name, d, how}}]));
+  if(queueBest('hit', {n:p.name, d, how}) || d > pb){
     if(pb > 0) setTimeout(()=>{ if(state==='result') hint(`⭐ New personal longest hit: <b>${d.toFixed(1)} m</b>`); }, 700);
     try{ await cloudFlush(); const db = await cloudInit(); const better = (await db.collection('hr_hits').where('d', '>', d).count().get()).data().count;
       if(better < 10 && state==='result') hint(`🌍 World #${better + 1} longest hit! <b>${d.toFixed(1)} m</b>`); }catch(e){} }
@@ -632,7 +649,7 @@ async function recordSet(){
   const sets = loadL('set'), out = [];
   players.forEach((p, i)=>{ const a = Math.round(p.hits.reduce((x, y)=>x + y, 0)) / 10, b = Math.max(...p.hits), pb = Math.max(0, ...sets.filter(s=>s.name===p.name).map(s=>s.a));
     sets.push({name:p.name, a, b, how:MODE_HOW[mode], when:Date.now()});
-    const e = {i, a, pb:a > pb && pb > 0}; if(a > pb && a > 0) cloudSetQ(cloudQ().concat([{k:'set', d:{n:p.name, a, b, how:MODE_HOW[mode]}}])); out.push(e); });
+    const e = {i, a, pb:a > pb && pb > 0}; queueBest('set', {n:p.name, a, b, how:MODE_HOW[mode]}); out.push(e); });
   sets.sort((x, y)=>y.a - x.a); saveL('set', sets);
   try{ await cloudFlush(); const db = await cloudInit(); for(const e of out){ e.rank = (await db.collection('hr_sets').where('a', '>', e.a).count().get()).data().count + 1; } }catch(err){}
   return out;
@@ -648,7 +665,7 @@ function renderBoard(){
   $('boardFoot').textContent = (hit ? 'Longest single hit, measured where the ball finally stops. Derby and practice both count.' : 'Average distance over a 10-swing derby (misses and fouls count as 0).') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
   if(boardWho==='phone'){ draw(loadL(boardKind)); return; }
   const my = ++boardReq; $('boardList').innerHTML = '<tr><td>…</td><td>Loading…</td><td></td></tr>';
-  cloudInit().then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(10).get()).then(snap=>{ if(my!==boardReq) return;
+  cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(10).get()).then(snap=>{ if(my!==boardReq) return;
     draw(snap.docs.map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a')), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
     .catch(()=>{ if(my===boardReq) $('boardList').innerHTML = '<tr><td>📡</td><td>Couldn\'t reach the leaderboard. Check your connection, or look at This phone.</td><td></td></tr>'; });
 }

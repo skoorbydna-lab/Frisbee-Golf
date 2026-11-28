@@ -26,7 +26,7 @@ function makeField(s){
     else add({type:'ramp', x, w:5, h:1.6, ramp:true, s:'wood'}, solids);
     x += 20 + rand()*18; }
   // beyond the fence: the fun stuff
-  const kinds = [['tramp',3],['pad',2],['ramp',2],['hay',1.1],['box',1.2],['pond',1],['sand',1],['tarmac',1.4],['cannon',.7]];
+  const kinds = [['tramp',3],['pad',2],['ramp',2],['tarmac',1.4],['cannon',.7]];   // helpers only: no hay, containers, ponds or sand
   const tot = kinds.reduce((a,k)=>a + k[1], 0);
   x = 128 + rand()*8; let cannons = 0, last = '';
   while(x < 1800){
