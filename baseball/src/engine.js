@@ -13,39 +13,8 @@ const SURF = {
   hay:{stick:1}, pond:{stop:1}, tramp:{tramp:1}, cannon:{cannon:1}
 };
 
-// ---------- the field: a fresh layout each set, the same for all 10 swings ----------
-function makeField(s){
-  setSeed(s); const segs = [], solids = [], balloons = [];
-  let id = 0; const add = (o, list)=>{ o.id = ++id; list.push(o); return o; };
-  add({type:'fence', x:FENCE, w:0.4, h:FENCE_H, s:'metal'}, solids);
-  // a couple of helpers in the outfield
-  let x = 52 + rand()*14;
-  while(x < 104){ const r = rand();
-    if(r < .4) add({type:'pad', x0:x, x1:x+6, s:'pad'}, segs);
-    else if(r < .75) add({type:'tramp', x, w:4.5, h:0.9, s:'tramp'}, solids);
-    else add({type:'ramp', x, w:5, h:1.6, ramp:true, s:'wood'}, solids);
-    x += 20 + rand()*18; }
-  // beyond the fence: the fun stuff
-  const kinds = [['tramp',3],['pad',2],['ramp',2],['tarmac',1.4],['cannon',.7]];   // helpers only: no hay, containers, ponds or sand
-  const tot = kinds.reduce((a,k)=>a + k[1], 0);
-  x = 128 + rand()*8; let cannons = 0, last = '';
-  while(x < 1800){
-    let pick; do{ let r = rand()*tot; pick = kinds.find(k=>(r -= k[1]) < 0)[0]; }while(pick===last || (pick==='cannon' && cannons >= 3));
-    last = pick; let w;
-    if(pick==='tramp'){ w = 4.5; add({type:'tramp', x, w, h:0.9, s:'tramp'}, solids); }
-    else if(pick==='ramp'){ w = 5; add({type:'ramp', x, w, h:1.6, ramp:true, s:'wood'}, solids); }
-    else if(pick==='hay'){ w = 2.2; add({type:'hay', x, w, h:1.4, s:'hay'}, solids); }
-    else if(pick==='box'){ w = 6; add({type:'box', x, w, h:2.6, s:'metal', c:Math.floor(rand()*4)}, solids); }
-    else if(pick==='cannon'){ w = 3; cannons++; add({type:'cannon', x, w, h:1.8, s:'cannon'}, solids); }
-    else if(pick==='pad'){ w = 6; add({type:'pad', x0:x, x1:x+w, s:'pad'}, segs); }
-    else if(pick==='pond'){ w = 7 + rand()*7; add({type:'pond', x0:x, x1:x+w, s:'pond'}, segs); }
-    else if(pick==='sand'){ w = 8 + rand()*8; add({type:'sand', x0:x, x1:x+w, s:'sand'}, segs); }
-    else { w = 26 + rand()*34; add({type:'tarmac', x0:x, x1:x+w, s:'tarmac'}, segs); }
-    x += w + 12 + rand()*26 + (x > 500 ? rand()*30 : 0) + (x > 1000 ? rand()*40 : 0);
-  }
-  for(let bx = 64 + rand()*20; bx < 1800; bx += 24 + rand()*44) add({type:'balloon', x:bx, y:9 + rand()*26, r:1.4, c:Math.floor(rand()*5)}, balloons);
-  return {seed:s, segs, solids, balloons};
-}
+// ---------- the field: plain grass, no fence and no gadgets (the 120 m home-run line is just paint) ----------
+function makeField(s){ return {seed:s, segs:[], solids:[], balloons:[]}; }
 function heightAt(f, x){
   let y = 0, slope = 0, it = null;
   for(const o of f.solids){ if(x < o.x || x > o.x + o.w) continue;
@@ -61,13 +30,23 @@ function surfAt(f, x, it){
 
 // ---------- pitch ----------
 const PITCHES = [{name:'Fastball', v:[27, 30], drop:0}, {name:'Changeup', v:[19, 22], drop:0}, {name:'Curveball', v:[22, 24.5], drop:7}, {name:'Slider', v:[24, 26.5], drop:3}];
-function newPitch(level){
+function newPitch(dist, y0){
   const k = PITCHES[Math.floor(rand()*PITCHES.length)], v = k.v[0] + rand()*(k.v[1] - k.v[0]);
-  const y0 = 1.9, yT = 0.75 + rand()*0.35, T = MOUND/v, g = G + k.drop;
+  const x0 = dist || MOUND; y0 = y0 || 1.9; const yT = 0.75 + rand()*0.35, T = x0/v, g = G + k.drop;
   const vy = (yT - y0 + 0.5*g*T*T)/T;
-  return {name:k.name, v, mph:Math.round(v*2.237), T, y0, vy, g, yT};
+  return {name:k.name, v, mph:Math.round(v*2.237), T, x0, y0, vy, g, yT};
 }
-function pitchPos(p, t){ return {x:MOUND - p.v*t, y:p.y0 + p.vy*t - 0.5*p.g*t*t}; }
+function pitchPos(p, t){ return {x:p.x0 - p.v*t, y:p.y0 + p.vy*t - 0.5*p.g*t*t}; }
+// "just the ball": you swipe through the ball itself. u = where the swipe crossed it: 0 = dead centre,
+// +1 = right under it (pops up), -1 = over the top (topped into the ground); |u| > 0.85 is only a foul tip
+function contact(u, angDeg, p, pitch){
+  const a = Math.abs(u), w0 = 0.24 - 0.1*p;
+  if(a > 0.85) return {kind:'foul', e:u, u};
+  const q = a <= w0 ? 1 : 1 - 0.6*Math.pow((a - w0)/(0.85 - w0), 1.15);
+  const speed = (19 + 28*p)*(0.45 + 0.55*q) + 0.18*pitch.v;
+  const la = Math.max(-14, Math.min(72, angDeg*0.85 + 8 + u*32)), r = la*Math.PI/180;
+  return {kind:'hit', e:0, u, q, speed, la, vx:speed*Math.cos(r), vy:speed*Math.sin(r), perfect:a <= w0};
+}
 
 // ---------- swing: timing error e (s, negative = early), swipe angle (deg), power 0..1 ----------
 const MISS = 0.15, FOUL = 0.095;
@@ -135,6 +114,6 @@ function sub(f, b, h){
 function simulate(f, b, maxT){ while(b.state!=='done' && b.t < (maxT || 90)) step(f, b, 1/60); return b; }
 function resetField(f){ f.balloons.forEach(o=>o.popped = false); }
 
-return {setSeed, rand, G, K, MOUND, FENCE, FENCE_H, SURF, makeField, heightAt, surfAt, newPitch, pitchPos, swing, newBall, step, simulate, resetField, MISS, FOUL};
+return {setSeed, rand, G, K, MOUND, FENCE, FENCE_H, SURF, makeField, heightAt, surfAt, newPitch, pitchPos, swing, contact, newBall, step, simulate, resetField, MISS, FOUL};
 })();
 if(typeof module !== 'undefined') module.exports = E;
