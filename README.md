@@ -1,6 +1,6 @@
 # Frisbee Golf 🥏
 
-*Also in this repo: **[Strike Night Bowling](https://skoorbydna-lab.github.io/Frisbee-Golf/bowling/)** 🎳, see below.*
+*Also in this repo: **[Strike Night Bowling](https://skoorbydna-lab.github.io/Frisbee-Golf/bowling/)** 🎳 and **[Home Run Derby](https://skoorbydna-lab.github.io/Frisbee-Golf/baseball/)** ⚾, see below.*
 
 A first-person 3D disc golf game for phones, built with three.js.
 
@@ -53,3 +53,12 @@ Ten-pin bowling in the same style, in [`bowling/`](bowling/). **Play:** https://
 - **Modes:** Play, Versus CPU (Rookie Rita, Club Carl, Pro Priya), Pass & play (2–4), Online (2–4 phones, same MQTT relay and WhatsApp invites as disc golf, rejoins after a refresh), Practice lane with speed, revs, hook and entry angle.
 - **Leaderboard:** best games on this phone and a shared world board (Firebase collection `sn_games`; personal bests only).
 - Build: `cd bowling && python3 build.py` (inlines `src/engine.js` into `src/game.html` → `index.html`). Tests: `node tests/score.js`, `node tests/game_test.js`, `node tests/online_test.js` (after building and extracting the scripts as in the root project).
+
+## Home Run Derby ⚾
+Side-on baseball hitting, in [`baseball/`](baseball/). **Play:** https://skoorbydna-lab.github.io/Frisbee-Golf/baseball/
+- **Swing:** the pitcher throws from the right (fastball, changeup, curveball, slider). Swipe **left → right**; the moment of the swipe is your timing (a ring closes on the plate), its speed is power and its angle is the launch angle. Harder swings have a tighter sweet spot. Way off is a foul or a strike.
+- **Distance** is where the ball finally stops. Beyond the 120 m fence: trampolines, boost pads, ramps, balloons, cannons, car parks (fast), containers (bounce back), sand (dead), ponds and hay bales (stop). A new layout every derby, the same for all 10 swings; the strip at the top maps it.
+- **Modes:** Derby (10 swings, average ÷10), Pass & play (2–4), Practice.
+- **Leaderboard:** longest single hit (`hr_hits`: n, d, how, t) and best 10-swing average (`hr_sets`: n, a, b, how, t) in Firebase, plus this phone. Personal bests only.
+- Build: `cd baseball && python3 build.py`. Tests: `node tests/carry.js` (engine), `node tests/game_test.js` (a full derby by real swipes, after extracting the scripts to `/tmp/hr0.js` and `/tmp/hr1.js`).
+
