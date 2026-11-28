@@ -762,16 +762,15 @@ function cloudFlush(){ if(!flushing) flushing = flushNow().finally(()=>{ flushin
 async function flushNow(){
   const q = cloudQ(); if(!q.length) return; const db = await cloudInit(), done = [];
   for(const it of q){ try{ await db.collection(COL[it.k]).add(Object.assign({}, it.d, {t:firebase.firestore.FieldValue.serverTimestamp()})); markSent(it.k, it.d.n, valOf(it)); done.push(it); }
-    catch(e){ if(e && e.code==='permission-denied'){ it.tries = (it.tries || 0) + 1; if(it.tries >= 8) done.push(it); } } }
-  const same = (a, b)=>a.k===b.k && a.d.n===b.d.n, tries = it=>(q.find(x=>same(x, it) && valOf(x)===valOf(it)) || {}).tries;
-  cloudSetQ(cloudQ().filter(it=>!done.some(d=>same(d, it) && valOf(d) >= valOf(it))).map(it=>Object.assign(it, tries(it) ? {tries:tries(it)} : {})));
+    catch(e){ it.err = (e && (e.code || e.message)) || 'error'; it.tries = (it.tries || 0) + 1; if(it.k==='hit' && it.tries >= 8) done.push(it); } }
+  const same = (a, b)=>a.k===b.k && a.d.n===b.d.n, old = it=>q.find(x=>same(x, it) && valOf(x)===valOf(it)) || {};
+  cloudSetQ(cloudQ().filter(it=>!done.some(d=>same(d, it) && valOf(d) >= valOf(it))).map(it=>Object.assign(it, old(it).tries ? {tries:old(it).tries, err:old(it).err} : {})));
 }
 // one-off repair: averages that were dropped while the rules were being set up get re-sent;
 // longest hits already went up, so just remember them as sent
-(()=>{ if(localStorage.getItem('hrd-sent')) return;
-  loadL('hit').forEach(h=>markSent('hit', h.name, h.d));
+(()=>{ if(!localStorage.getItem('hrd-sent')){ loadL('hit').forEach(h=>markSent('hit', h.name, h.d)); markSent('hit', '_', 0.0001); }
+  // every time the game opens: any best average on this phone that hasn't reached the world board goes (again)
   const best = {}; loadL('set').forEach(x=>{ if(!best[x.name] || x.a > best[x.name].a) best[x.name] = x; });
-  if(!Object.keys(best).length) markSent('hit', '_', 0.0001);
   Object.values(best).forEach(x=>queueBest('set', {n:x.name, a:x.a, b:x.b, how:x.how || 'Derby'})); })();
 setTimeout(()=>{ if(cloudQ().length) cloudFlush().catch(()=>{}); }, 3000);
 function loadL(k){ try{ return JSON.parse(localStorage.getItem(LB[k])) || []; }catch(e){ return []; } }
@@ -803,9 +802,12 @@ function renderBoard(){
   const draw = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${esc(e.how || '')}${!hit && e.b ? ' · longest ' + Number(e.b).toFixed(1) + ' m' : ''} · ${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${Number(hit ? e.d : e.a).toFixed(1)} m</td></tr>`).join('')
     : `<tr><td>–</td><td>Nothing yet. ${hit ? 'Hit one to get on the board!' : 'Finish a derby to get on the board!'}</td><td></td></tr>`; };
   $('boardFoot').textContent = (hit ? 'Longest single hit, measured where the ball finally stops. Derby and practice both count.' : 'Average distance over a 10-swing derby (misses and fouls count as 0).') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
+  const wait = cloudQ().filter(it=>it.k===boardKind);
+  if(wait.length) $('boardFoot').textContent += ' ⏳ Waiting to send: ' + wait.map(it=>`${it.d.n} ${valOf(it).toFixed(1)} m` + (it.err ? ` (tried ${it.tries}×: ${it.err})` : '')).join(', ');
   if(boardWho==='phone'){ draw(loadL(boardKind)); return; }
   const my = ++boardReq; $('boardList').innerHTML = '<tr><td>…</td><td>Loading…</td><td></td></tr>';
   cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(10).get()).then(snap=>{ if(my!==boardReq) return;
+    if(!cloudQ().some(it=>it.k===boardKind)) $('boardFoot').textContent = $('boardFoot').textContent.replace(/ ⏳.*$/, '');
     draw(snap.docs.map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a')), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
     .catch(()=>{ if(my===boardReq) $('boardList').innerHTML = '<tr><td>📡</td><td>Couldn\'t reach the leaderboard. Check your connection, or look at This phone.</td><td></td></tr>'; });
 }
