@@ -21,7 +21,7 @@
   #who b{font-size:16px}
   #recs{font-size:13px;line-height:1.25;text-align:right;margin-left:auto}
   .btnS{pointer-events:auto;font:600 13px 'Fredoka',sans-serif;color:var(--ink);padding:3px 10px;cursor:pointer}
-  #dist{position:fixed;left:50%;top:calc(126px + env(safe-area-inset-top));transform:translateX(-50%);font-size:34px;font-weight:700;color:#fff;
+  #dist{position:fixed;left:50%;top:calc(146px + env(safe-area-inset-top));transform:translateX(-50%);font-size:34px;font-weight:700;color:#fff;
        text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 5px 0 var(--ink);pointer-events:none;white-space:nowrap}
   #msg{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%) scale(.9);font-size:44px;font-weight:700;color:#fff;letter-spacing:1px;
        text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 5px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s, transform .25s;text-align:center;white-space:nowrap}
@@ -204,13 +204,15 @@ function pitchSeed(p){ return (field.seed*977 + p.hits.length*131 + retries*7 + 
 function startSet(m, names){
   mode = m; field = E.makeField(1 + Math.floor(Math.random()*1e9));
   players = names.map((n, i)=>({name:n, hits:[], col:COLS[i % 4]})); cur = 0;
-  anchor = 0; Object.assign(haul, {total:0, strikes:0, hits:0, speed:1, top:0});
+  anchor = 0; Object.assign(haul, {total:0, strikes:0, hits:0, speed:1, top:0, trails:[], cur:null, pb:0, wb:0});
+  if(m==='haul'){ const me = names[0]; haul.pb = Math.max(0, ...loadL('haul').filter(x=>x.name===me).map(x=>x.a));
+    cloudInit().then(db=>db.collection('hr_sets').orderBy('a', 'desc').limit(300).get()).then(snap=>{ const d = snap.docs.find(x=>isS3(x.get('how'))); if(d) haul.wb = Number(d.get('a'))*1000; renderHud(); }).catch(()=>{}); }
   ['menu', 'passScreen', 'endScreen', 'board', 'pauseScreen'].forEach(id=>$(id).classList.add('hidden'));
   ac(); nextPitch(true);
 }
 // resting camera for the pitch: the whole pitch with players, or a closer view for "just the ball"
 // Long Haul: each hit starts where the last one stopped (anchor); the total adds up; pitches speed up
-let anchor = 0; const haul = {total:0, strikes:0, hits:0, speed:1, top:0};
+let anchor = 0; const haul = {total:0, strikes:0, hits:0, speed:1, top:0, trails:[], cur:null, pb:0, wb:0};
 const HAUL = ()=>mode==='haul';
 function viewCam(){ if(BO()){ const s = Math.min(W/(H > W ? 13 : 19), H/7.5); return {s, x:(W/2 - 0.08*W)/s - 1.5 + anchor}; }
   return {s:Math.min(W/(H > W ? 21.6 : 24), H/10.5), x:H > W ? 8.0 : 8.2}; }
@@ -237,7 +239,7 @@ function renderHud(){
   const p = players[cur]; if(!p) return;
   if(HAUL()){ $('who').innerHTML = `<b style="color:${p.col}">${esc(p.name)}</b><br><span>Long Haul · <span style="letter-spacing:2px;color:#e8433b">${'●'.repeat(haul.strikes)}${'○'.repeat(Math.max(0, 3 - haul.strikes))}</span></span>`;
     const best = p.hits.length ? Math.max(...p.hits) : 0;
-    $('recs').innerHTML = `Total <b>${haul.total.toFixed(1)} m</b><br>${haul.hits} hit${haul.hits===1 ? '' : 's'} · longest ${best.toFixed(0)} m<br><span style="opacity:.7">Pitch speed ${Math.round(haul.speed*100)}%</span>`; return; }
+    $('recs').innerHTML = `Total <b>${haul.total.toFixed(1)} m</b><br>${haul.hits} hit${haul.hits===1 ? '' : 's'} · pitch speed ${Math.round(haul.speed*100)}%<br><span style="opacity:.75">Your best ${haul.pb.toFixed(0)} m${haul.wb ? ' · World ' + haul.wb.toFixed(0) + ' m' : ''}</span>`; return; }
   $('who').innerHTML = `<b style="color:${p.col}">${esc(p.name)}</b><br><span>${mode==='practice' ? 'Practice · swing ' + (p.hits.length + 1) : 'Swing ' + Math.min(10, p.hits.length + 1) + ' of 10'}</span>`;
   const best = p.hits.length ? Math.max(...p.hits) : 0, avg = p.hits.length ? p.hits.reduce((a, b)=>a + b, 0)/(mode==='practice' ? p.hits.length : 10) : 0;
   const last = p.hits.length ? p.hits[p.hits.length - 1] : null;
@@ -296,7 +298,8 @@ function hitWith(res, s){
   sw = Object.assign({}, res, {power:s.power, ang:s.ang, at:pt}); bat.t = now;
   const pos = E.pitchPos(pitch, pt);
   if(res.kind==='hit'){
-    SFX.crack(res.q); ball = E.newBall(BO() ? pos.x : Math.max(-0.3, pos.x), pos.y, res.vx, res.vy); org = BO() ? ball.x : 0; state = 'hit'; stT = now; trail = [];
+    SFX.crack(res.q); ball = E.newBall(BO() ? pos.x : Math.max(-0.3, pos.x), pos.y, res.vx, res.vy); org = BO() ? ball.x : 0; state = 'hit';
+    if(HAUL()) haul.cur = [[haul.total, ball.y]]; stT = now; trail = [];
     shake = 4 + res.q*6; for(let k = 0; k < 10; k++) parts.push({x:ball.x, y:ball.y, vx:(Math.random()*2 - 0.4)*4, vy:(Math.random()*2 - 0.5)*4, life:0.4, c:'#fff', r:2});
     $('dist').classList.remove('hidden'); setTimeout(()=>{ if(state==='hit') $('skipBtn').classList.remove('hidden'); }, 900);
     hint(swingText(sw));
@@ -320,7 +323,7 @@ function result(d, kind, why){
   p.hits.push(d); lastResult = {d, kind}; state = 'result'; stT = now; retries = 0;
   $('skipBtn').classList.add('hidden');
   if(HAUL()){
-    if(kind==='hit'){ haul.total += d; haul.hits++; haul.speed = Math.min(2.2, 1 + 0.07*haul.hits); anchor = ball.x; $('dist').textContent = haul.total.toFixed(1) + ' m';
+    if(kind==='hit'){ if(haul.cur){ haul.cur.push([haul.total + d, 0]); haul.trails.push(haul.cur); haul.cur = null; } haul.total += d; haul.hits++; haul.speed = Math.min(2.2, 1 + 0.07*haul.hits); anchor = ball.x; $('dist').textContent = haul.total.toFixed(1) + ' m';
       flash('+' + d.toFixed(1) + ' m', 'total ' + haul.total.toFixed(1) + ' m', 1.8); recordHit(p, d); }
     else { haul.strikes++; flash(haul.strikes >= 3 ? 'STRIKE THREE!' : (kind==='foul' ? 'FOUL' : 'STRIKE!'), haul.strikes >= 3 ? 'you\'re out' : `strike ${haul.strikes} of 3`, 1.6); }
     renderHud(); return; }
@@ -359,6 +362,7 @@ function update(dt){
     for(const ev of ball.ev) onEvent(ev); ball.ev.length = 0;
     if(trail.length === 0 || Math.hypot(ball.x - trail[trail.length - 1][0], ball.y - trail[trail.length - 1][1]) > 0.6/Math.max(0.3, cam.s/20)) trail.push([ball.x, ball.y]);
     if(trail.length > 160) trail.shift();
+    if(HAUL() && haul.cur){ const X = haul.total + Math.max(0, ball.x - org), L = haul.cur[haul.cur.length - 1]; if(Math.abs(X - L[0]) > 1 || Math.abs(ball.y - L[1]) > 1) haul.cur.push([X, ball.y]); }
     if(!hrShown && ball.x - org > E.FENCE && ball.y > 0.3 && !ball.landed){ hrShown = true; SFX.cheer(); flash('HOME RUN!', '', 1.2); }
     if(ball.y <= 0.02 && ball.t > 0.2) ball.landed = true;
     $('dist').textContent = HAUL() ? (haul.total + Math.max(0, ball.x - org)).toFixed(1) + ' m  (+' + Math.max(0, ball.x - org).toFixed(0) + ')' : Math.max(0, ball.x - org).toFixed(1) + ' m';
@@ -502,6 +506,10 @@ function markers(x0, x1, gY){
     ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, gY - h, 2, h); ctx.fillStyle = 'rgba(26,21,48,.75)'; const lab = m + 'm', lw = Math.max(34, ctx.measureText(lab).width + 8); ctx.fillRect(X - lw/2, gY - h - 15, lw, 15); ctx.fillStyle = '#fff'; ctx.fillText(lab, X, gY - h - 3.5);
   }
   // personal best of this set marker
+  if(HAUL()){ const flag = (v, col, txt)=>{ if(!(v > 0)) return; const X = sx(o + v - base); if(X < -60 || X > W + 60) return; const hh = Math.max(46, 4.2*S), Y = gY - hh;
+      ctx.fillStyle = col; ctx.fillRect(X - 1.5, Y, 3, hh); ctx.beginPath(); ctx.moveTo(X + 1.5, Y); ctx.lineTo(X + 22, Y + 7); ctx.lineTo(X + 1.5, Y + 14); ctx.fill();
+      ctx.font = '700 12px Fredoka, system-ui, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a1530'; ctx.strokeText(txt, X, Y - 5); ctx.fillText(txt, X, Y - 5); };
+    flag(haul.pb, '#ffcc1f', 'YOUR BEST ' + haul.pb.toFixed(0) + 'm'); if(haul.wb > haul.pb + 1) flag(haul.wb, '#ff4f9a', 'WORLD BEST ' + haul.wb.toFixed(0) + 'm'); }
   const p = players[cur]; if(!HAUL() && p && p.hits.length){ const b = Math.max(...p.hits); if(b > 0 && o + b > x0 && o + b < x1){ const X = sx(o + b); ctx.fillStyle = '#ffcc1f'; ctx.fillRect(X - 1.5, gY - Math.max(30, 2.5*S), 3, Math.max(30, 2.5*S)); ctx.beginPath(); ctx.moveTo(X + 1.5, gY - Math.max(30, 2.5*S)); ctx.lineTo(X + 18, gY - Math.max(30, 2.5*S) + 6); ctx.lineTo(X + 1.5, gY - Math.max(30, 2.5*S) + 12); ctx.fill(); ctx.fillStyle = '#1a1530'; ctx.font = '700 11px Fredoka, system-ui, sans-serif'; ctx.fillText('BEST', X, gY - Math.max(30, 2.5*S) - 4); } }
 }
 function drawSolid(o){
@@ -595,8 +603,28 @@ function incoming(){
 }
 function drawCatcher(){ if(sx(-1) < -60) return; const S = cam.s, cx = -2.1; ctx.fillStyle = '#333'; limb(cx, 0.55, cx - 0.2, 0.05, 0.15, '#666'); limb(cx, 0.55, cx + 0.25, 0.05, 0.15, '#666'); limb(cx, 0.55, cx + 0.05, 1.0, 0.3, '#555'); limb(cx + 0.05, 0.95, cx + 0.45, 0.8, 0.09, '#555'); ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.arc(sx(cx + 0.5), sy(0.82), Math.max(3, 0.13*S), 0, 7); ctx.fill(); head(cx + 0.08, 1.15, '#333', true, 1); }
 // mini map of the field
+function haulMap(){
+  const x0 = 12, x1 = W - 12, top = 90, h = 40, gy = top + h - 4;
+  const now_ = haul.total + (state==='hit' && ball ? Math.max(0, ball.x - org) : 0);
+  const max = Math.max(300, Math.ceil((Math.max(now_, haul.pb, haul.wb) + 60)/100)*100), X = m=>x0 + (x1 - x0)*Math.min(1, m/max);
+  let ymax = 25; haul.trails.concat(haul.cur ? [haul.cur] : []).forEach(t=>t.forEach(q=>{ if(q[1] > ymax) ymax = q[1]; }));
+  const Y = y=>gy - (h - 10)*Math.min(1, y/ymax);
+  ctx.fillStyle = 'rgba(26,21,48,.6)'; ctx.fillRect(x0 - 6, top, x1 - x0 + 12, h + 14);
+  ctx.fillStyle = '#5ab552'; ctx.fillRect(x0, gy, x1 - x0, 3);
+  // record lines
+  const mark = (v, col, txt)=>{ if(!(v > 0)) return; ctx.fillStyle = col; ctx.fillRect(X(v) - 1, top + 2, 2, h - 2); ctx.font = '600 9px Fredoka, system-ui, sans-serif'; ctx.textAlign = X(v) > x1 - 60 ? 'right' : 'left'; ctx.fillText(txt, X(v) + (X(v) > x1 - 60 ? -3 : 3), top + 10); };
+  mark(haul.pb, '#ffcc1f', 'Your best'); if(haul.wb > haul.pb + 1) mark(haul.wb, '#ff4f9a', 'World');
+  // every hit's flight
+  const all = haul.trails.concat(haul.cur ? [haul.cur] : []);
+  all.forEach((t, i)=>{ const live = t===haul.cur; ctx.strokeStyle = live ? '#fff' : `rgba(255,255,255,${0.45 + 0.4*(i + 1)/all.length})`; ctx.lineWidth = live ? 2 : 1.5; ctx.beginPath(); t.forEach((q, j)=>j ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1]))); ctx.stroke();
+    if(!live){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(t[t.length - 1][0]), gy, 2, 0, 7); ctx.fill(); } });
+  const bx = X(now_), by = state==='hit' && ball ? Y(Math.max(0, ball.y)) : gy;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a1530'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '600 10px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('0', x0, top + h + 11); ctx.textAlign = 'right'; ctx.fillText(max + ' m', x1, top + h + 11);
+}
 function strip(){
-  if(!field || state==='menu' || HAUL()) return;
+  if(!field || state==='menu') return;
+  if(HAUL()){ haulMap(); return; }
   const x0 = 10, x1 = W - 10, y = 108, max = Math.max(300, Math.ceil(((ball ? ball.maxX - org : 0) + 40)/100)*100), X = m=>x0 + (x1 - x0)*Math.min(1, m/max);
   ctx.fillStyle = 'rgba(26,21,48,.55)'; ctx.fillRect(x0 - 4, y - 9, x1 - x0 + 8, 18);
   ctx.fillStyle = '#5ab552'; ctx.fillRect(x0, y - 2, x1 - x0, 4);
@@ -666,6 +694,7 @@ async function endHaul(){
     <div class="bars">${p.hits.map(h=>`<div class="${h===b && b > 0 ? 'top' : ''}" style="height:${Math.max(3, h/top*100)}%;${h===0 ? 'background:#e8433b' : ''}"></div>`).join('')}</div>
     <div id="rank_0" style="font-size:13px;text-align:center;margin-top:6px;opacity:.85"></div>`;
   $('endScreen').classList.remove('hidden');
+  if(haul.total > haul.pb) haul.pb = haul.total;
   const r = await recordHaul(p); const el = $('rank_0'); if(el) el.innerHTML = (r.pb ? '⭐ New personal best! ' : '') + (r.rank ? `World rank <b>#${r.rank}</b>` : '');
 }
 $('endAgain').onclick = ()=>startSet(mode, players.map(p=>p.name));
