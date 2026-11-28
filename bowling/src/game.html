@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241a44">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <title>Strike Night Bowling</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +99,7 @@
     <button class="btn grey" id="mBoard">🏆 Leaderboard</button>
     <button class="btn grey" id="mHow">How to bowl</button>
     <a class="btn grey" id="mFrisbee" href="../" style="text-decoration:none;text-align:center;background:#2f9e4a">🥏 Disc Golf &amp; ⛳ Golf<small>Back to the golf games</small></a>
-    <div class="row" style="margin-top:10px"><button class="chip" id="hand">Right-handed</button><button class="chip" id="ring">Timing ring: on</button></div>
+    <div class="row" style="margin-top:10px"><button class="chip" id="hand">Right-handed</button><button class="chip" id="ring">Timing ring: on</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
     <div class="row"><button class="chip" id="guide">Aim guide: on</button><button class="chip" id="sound">Sound: on</button></div>
     <p id="best" style="font-size:13px;opacity:.75;text-align:center"></p>
   </div>
@@ -159,7 +164,7 @@
   <div class="card">
     <h2>Paused</h2>
     <div id="pauseCard"></div>
-    <button class="btn" id="pResume">Resume</button>
+    <div class="row"><button class="chip fsBtn">⛶ Full screen</button></div><button class="btn" id="pResume">Resume</button>
     <button class="btn alt" id="pHow">How to bowl</button>
     <button class="btn grey" id="pQuit">Quit to menu</button>
   </div>
@@ -1101,6 +1106,24 @@ if(!/\/bowling\/?/.test(location.pathname)) $('mFrisbee').classList.add('hidden'
 frame();
 window.__dbg = ()=>({checks:replayChecks, results:netResults, seq:net.seq, rt:remoteThrow && remoteThrow.n, q:netQueue.length, pend:pendingSync.length, done:world && world.done});
 window.__tp = {get state(){ return state; }, get world(){ return world; }, get players(){ return players; }, get cur(){ return cur; }, startGame, release, paramsFromSwipe, analyseSwipe, set approachT(v){ approachT = v; }, get mode(){ return mode; }};
+})();
+</script>
+<script>
+// full screen: a button in the menus; once switched on it comes back with the first tap after moving between games
+(()=>{ const d = document, el = d.documentElement, LAND = false;
+const can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+const on = ()=>!!(d.fullscreenElement || d.webkitFullscreenElement);
+const lock = ()=>{ if(LAND) try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+function enter(){ try{ const r = el.requestFullscreen || el.webkitRequestFullscreen, p = r.call(el, {navigationUI:'hide'}); if(p && p.then) p.then(lock, ()=>{}); else lock(); }catch(e){} }
+function exit(){ try{ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }catch(e){} }
+const want = v=>{ try{ localStorage.setItem('games-fullscreen', v ? '1' : ''); }catch(e){} };
+const wanted = ()=>{ try{ return localStorage.getItem('games-fullscreen')==='1'; }catch(e){ return false; } };
+function render(){ d.querySelectorAll('.fsBtn').forEach(b=>{ if(!can){ b.style.display = 'none'; return; } b.textContent = '⛶ Full screen: ' + (on() ? 'On' : 'Off'); b.classList.toggle('on', on()); }); }
+d.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.fsBtn'); if(!b) return; if(on()){ want(false); exit(); } else { want(true); enter(); } });
+let tried = false;
+d.addEventListener('pointerdown', e=>{ if(!can || tried || !wanted() || on() || (e.target.closest && e.target.closest('.fsBtn'))) return; tried = true; enter(); }, true);
+d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullscreenchange', render);
+render();
 })();
 </script>
 </body>

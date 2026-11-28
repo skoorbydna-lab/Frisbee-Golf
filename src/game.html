@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241a44">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Disc Golf Tour</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -171,7 +176,7 @@
     <a class="tour t-orange" id="baseballBtn" href="baseball/" style="text-decoration:none;display:block">⚾ Home Run Derby<small>Swipe to swing. Time it, angle it, and bounce it off trampolines and cannons.</small></a>
     <button class="tour t-green" id="rangeBtn">🎯 Driving range<small>Unlimited throws at target baskets, with a breakdown of every flick.</small></button>
     <button class="tour t-grey" id="practiceBtn">Practice round<small>The round you picked above, no opponents, gentle preset winds.</small></button>
-    <div class="row" style="margin-top:10px"><button class="chip setX">Invert left/right: Off</button><button class="chip setY">Invert up/down: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setG">Graphics: Realistic</button></div><div class="row" style="margin-top:6px"><button class="chip setS">Throw stats in rounds: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setW">Opponents' throws: watch</button></div>
+    <div class="row" style="margin-top:10px"><button class="chip setX">Invert left/right: Off</button><button class="chip setY">Invert up/down: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setG">Graphics: Realistic</button></div><div class="row" style="margin-top:6px"><button class="chip setS">Throw stats in rounds: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setW">Opponents' throws: watch</button></div><div class="row" style="margin-top:6px"><button class="chip fsBtn">⛶ Full screen</button></div>
     <p style="font-size:12.5px;opacity:.8;margin-top:12px">✋ Touch the disc, slide <b>right</b> for hyzer (curves left), <b>left</b> for anhyzer (curves right).<br>👆 Flick up to throw. Faster and longer flicks go further; higher flicks fly higher.<br>🎯 Drag anywhere else to look around.<br>🔭 Two fingers (or Scout) fly the camera round the course to plan your shot.</p>
   </div>
 </div>
@@ -290,7 +295,7 @@
 <div class="overlay hidden" id="pauseScreen">
   <div class="card">
     <h2>Paused</h2>
-    <div class="row" style="margin-top:10px"><button class="chip setX">Invert left/right: Off</button><button class="chip setY">Invert up/down: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setG">Graphics: Realistic</button></div><div class="row" style="margin-top:6px"><button class="chip setS">Throw stats in rounds: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setW">Opponents' throws: watch</button></div>
+    <div class="row" style="margin-top:10px"><button class="chip setX">Invert left/right: Off</button><button class="chip setY">Invert up/down: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setG">Graphics: Realistic</button></div><div class="row" style="margin-top:6px"><button class="chip setS">Throw stats in rounds: Off</button></div><div class="row" style="margin-top:6px"><button class="chip setW">Opponents' throws: watch</button></div><div class="row" style="margin-top:6px"><button class="chip fsBtn">⛶ Full screen</button></div>
     <button class="btn" id="resumeBtn">Resume</button><br>
     <button class="btn alt" id="quitBtn">Quit to menu</button>
   </div>
@@ -3102,6 +3107,24 @@ renderMenu();
 buildHole(0); lie.set(0, W.T(0,0).h + 0.15, 0); faceBasket(); winds = C.holeWinds(-1, 1);
 document.fonts && document.fonts.ready.then(()=>{ if(W) drawMarker(`${distToBasket(lie).toFixed(0)} m`); });
 frame();
+})();
+</script>
+<script>
+// full screen: a button in the menus; once switched on it comes back with the first tap after moving between games
+(()=>{ const d = document, el = d.documentElement, LAND = false;
+const can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+const on = ()=>!!(d.fullscreenElement || d.webkitFullscreenElement);
+const lock = ()=>{ if(LAND) try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+function enter(){ try{ const r = el.requestFullscreen || el.webkitRequestFullscreen, p = r.call(el, {navigationUI:'hide'}); if(p && p.then) p.then(lock, ()=>{}); else lock(); }catch(e){} }
+function exit(){ try{ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }catch(e){} }
+const want = v=>{ try{ localStorage.setItem('games-fullscreen', v ? '1' : ''); }catch(e){} };
+const wanted = ()=>{ try{ return localStorage.getItem('games-fullscreen')==='1'; }catch(e){ return false; } };
+function render(){ d.querySelectorAll('.fsBtn').forEach(b=>{ if(!can){ b.style.display = 'none'; return; } b.textContent = '⛶ Full screen: ' + (on() ? 'On' : 'Off'); b.classList.toggle('on', on()); }); }
+d.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.fsBtn'); if(!b) return; if(on()){ want(false); exit(); } else { want(true); enter(); } });
+let tried = false;
+d.addEventListener('pointerdown', e=>{ if(!can || tried || !wanted() || on() || (e.target.closest && e.target.closest('.fsBtn'))) return; tried = true; enter(); }, true);
+d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullscreenchange', render);
+render();
 })();
 </script>
 </body>

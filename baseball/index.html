@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241a44">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <title>Home Run Derby</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -74,7 +79,7 @@
     <button class="btn blue" id="mBoard">🏆 Leaderboard<small>Longest single hit, and best average over 10 swings.</small></button>
     <button class="btn grey" id="mHow">❓ How to play</button>
     <a class="btn grey" id="mGames" href="../" style="background:#7a4fd6">🥏 More games<small>Disc golf, golf and bowling</small></a>
-    <div class="row" style="margin-top:10px"><button class="chip" id="setRing">Timing ring: On</button><button class="chip" id="setSnd">Sound: On</button></div>
+    <div class="row" style="margin-top:10px"><button class="chip" id="setRing">Timing ring: On</button><button class="chip" id="setSnd">Sound: On</button></div><div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
   </div>
 </div>
 
@@ -133,7 +138,7 @@
 <div class="overlay hidden" id="pauseScreen">
   <div class="card">
     <h2>Paused</h2>
-    <button class="btn" id="pResume">Resume</button>
+    <div class="row"><button class="chip fsBtn">⛶ Full screen</button></div><button class="btn" id="pResume">Resume</button>
     <button class="btn alt" id="pHow">❓ How to play</button>
     <button class="btn grey" id="pQuit">Quit to menu</button>
   </div>
@@ -817,6 +822,24 @@ $('boardClose').onclick = ()=>$('board').classList.add('hidden');
 hint('Pick a mode to play ball.');
 requestAnimationFrame(frame);
 window.__hr = {get state(){ return state; }, get ball(){ return ball; }, get pitch(){ return pitch; }, get pt(){ return pt; }, get players(){ return players; }, get field(){ return field; }, startSet, update:dt=>{ now += dt; update(dt); }, draw, swingAt:(ang, power)=>doSwing({ang, power, dx:1, dy:0}), testHit:(sd, e, ang, power)=>{ field = E.makeField(sd); state = 'pitch'; pt = pitch.T + e; doSwing({ang, power, dx:1, dy:0}); }, get sw(){ return sw; }, advance, get now(){ return now; }};
+})();
+</script>
+<script>
+// full screen: a button in the menus; once switched on it comes back with the first tap after moving between games
+(()=>{ const d = document, el = d.documentElement, LAND = true;
+const can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+const on = ()=>!!(d.fullscreenElement || d.webkitFullscreenElement);
+const lock = ()=>{ if(LAND) try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+function enter(){ try{ const r = el.requestFullscreen || el.webkitRequestFullscreen, p = r.call(el, {navigationUI:'hide'}); if(p && p.then) p.then(lock, ()=>{}); else lock(); }catch(e){} }
+function exit(){ try{ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }catch(e){} }
+const want = v=>{ try{ localStorage.setItem('games-fullscreen', v ? '1' : ''); }catch(e){} };
+const wanted = ()=>{ try{ return localStorage.getItem('games-fullscreen')==='1'; }catch(e){ return false; } };
+function render(){ d.querySelectorAll('.fsBtn').forEach(b=>{ if(!can){ b.style.display = 'none'; return; } b.textContent = '⛶ Full screen: ' + (on() ? 'On' : 'Off'); b.classList.toggle('on', on()); }); }
+d.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.fsBtn'); if(!b) return; if(on()){ want(false); exit(); } else { want(true); enter(); } });
+let tried = false;
+d.addEventListener('pointerdown', e=>{ if(!can || tried || !wanted() || on() || (e.target.closest && e.target.closest('.fsBtn'))) return; tried = true; enter(); }, true);
+d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullscreenchange', render);
+render();
 })();
 </script>
 </body>
