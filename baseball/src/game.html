@@ -78,6 +78,7 @@
     <p style="opacity:.75;margin-top:3px">The ball flies in. Swipe through it. Hit it a mile.</p>
     <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
     <button class="btn" id="mDerby">⚾ Derby: 10 swings<small>Your average and your longest hit go on the world leaderboard.</small></button>
+    <button class="btn pink" id="mHaul">🚀 Long Haul<small>Keep hitting from where it stops. The pitches get faster; 3 strikes and you're out.</small></button>
     <button class="btn alt" id="mPass">👥 Pass &amp; play<small>2–4 players on one phone, 10 swings each, taking turns.</small></button>
     <button class="btn green" id="mPractice">🎯 Practice<small>Endless swings. Your longest hit still counts on the leaderboard.</small></button>
     <button class="btn blue" id="mBoard">🏆 Leaderboard<small>Longest single hit, and best average over 10 swings.</small></button>
@@ -105,6 +106,7 @@
     <p>📐 <b>Angle</b> of your swipe sets the launch angle. About 35° up goes furthest.</p>
     <p>📏 Distance is measured from where you hit the ball to where it <b>finally stops</b>, bounces and roll included. Carry it past the yellow 120 m line in the air for a <b>home run</b>.</p>
     <p>❌ Swipe and miss is a strike (0 m). No swipe at all and you get the pitch again.</p>
+    <p>🚀 <b>Long Haul</b>: every hit starts from where the last one stopped and the distance keeps adding up. Each hit makes the pitches faster (up to double speed). A foul or a miss is a strike; three strikes and the run is over.</p>
     <button class="btn" id="howClose">Got it</button>
   </div>
 </div>
@@ -122,7 +124,7 @@
 <div class="overlay hidden" id="board">
   <div class="card">
     <h2>🏆 Leaderboard</h2>
-    <div class="row"><button class="chip" data-bk="hit">Longest hit</button><button class="chip" data-bk="set">Best average</button></div>
+    <div class="row"><button class="chip" data-bk="hit">Longest hit</button><button class="chip" data-bk="set">Best average</button><button class="chip" data-bk="haul">Long Haul</button></div>
     <div class="row"><button class="chip" data-bw="world">🌍 World</button><button class="chip" data-bw="phone">📱 This phone</button></div>
     <table class="sc" id="boardList"></table>
     <p id="boardFoot" style="font-size:12px;opacity:.75"></p>
@@ -191,7 +193,7 @@ const SFX = {
 };
 
 // ---------- game state ----------
-const MODE_HOW = {derby:'Derby', pass:'Pass & play', practice:'Practice'};
+const MODE_HOW = {derby:'Derby', pass:'Pass & play', practice:'Practice', haul:'Long Haul'};
 let mode = 'derby', field = null, players = [], cur = 0, state = 'menu', stT = 0, now = 0;
 let pitch = null, pt = 0, retries = 0, ball = null, sw = null, bat = {t:-1}, simSpeed = 1, hrShown = false, lastResult = null, foulBall = null;
 const cam = {x:8, s:20, y:0};
@@ -202,21 +204,28 @@ function pitchSeed(p){ return (field.seed*977 + p.hits.length*131 + retries*7 + 
 function startSet(m, names){
   mode = m; field = E.makeField(1 + Math.floor(Math.random()*1e9));
   players = names.map((n, i)=>({name:n, hits:[], col:COLS[i % 4]})); cur = 0;
+  anchor = 0; Object.assign(haul, {total:0, strikes:0, hits:0, speed:1, top:0});
   ['menu', 'passScreen', 'endScreen', 'board', 'pauseScreen'].forEach(id=>$(id).classList.add('hidden'));
   ac(); nextPitch(true);
 }
 // resting camera for the pitch: the whole pitch with players, or a closer view for "just the ball"
-function viewCam(){ if(BO()){ const s = Math.min(W/(H > W ? 13 : 19), H/7.5); return {s, x:(W/2 - 0.08*W)/s - 1.5}; }
+// Long Haul: each hit starts where the last one stopped (anchor); the total adds up; pitches speed up
+let anchor = 0; const haul = {total:0, strikes:0, hits:0, speed:1, top:0};
+const HAUL = ()=>mode==='haul';
+function viewCam(){ if(BO()){ const s = Math.min(W/(H > W ? 13 : 19), H/7.5); return {s, x:(W/2 - 0.08*W)/s - 1.5 + anchor}; }
   return {s:Math.min(W/(H > W ? 21.6 : 24), H/10.5), x:H > W ? 8.0 : 8.2}; }
 const edgeR = ()=>{ const v = viewCam(); return v.x + W/2/v.s; }, edgeL = ()=>{ const v = viewCam(); return v.x - W/2/v.s; };
 let org = 0, hrCount = 0;
 function nextPitch(first){
   E.resetField(field); retries = retries || 0; org = 0;
-  E.setSeed(pitchSeed(players[cur])); pitch = BO() ? E.newPitch(edgeR() + 0.4, 1.35) : E.newPitch();
+  E.setSeed(pitchSeed(players[cur])); pitch = BO() ? E.newPitch(edgeR() - anchor + 0.4, 1.35, HAUL() ? haul.speed : 1) : E.newPitch();
+  if(BO()) pitch.x0 += anchor;     // it arrives at the anchor (where the last hit stopped)
+  if(HAUL()) haul.top = Math.max(haul.top, pitch.mph);
   state = 'ready'; stT = now; ball = null; sw = null; bat.t = -1; simSpeed = 1; hrShown = false; foulBall = null; trail = [];
   $('dist').classList.add('hidden'); $('skipBtn').classList.add('hidden');
   if(players.length > 1 && !retries) flash(`${players[cur].name}`, `swing ${players[cur].hits.length + 1} of 10`, 1.1);
-  if(BO()) hint(first ? 'Swipe <b>through the ball</b> as it flies in from the right. Hit it in the middle; faster = harder, angle up ~30° for distance.' + (H > W ? '<br>📱 Turn your phone sideways for a bigger view.' : '') : `${pitch.name} coming…`);
+  if(HAUL() && !first) hint(`${pitch.name} · ${pitch.mph} mph` + (haul.speed > 1.001 ? ` · pitches +${Math.round((haul.speed - 1)*100)}%` : ''));
+  else if(BO()) hint(first ? 'Swipe <b>through the ball</b> as it flies in from the right. Hit it in the middle; faster = harder, angle up ~30° for distance.' + (H > W ? '<br>📱 Turn your phone sideways for a bigger view.' : '') : `${pitch.name} coming…`);
   else hint(first ? 'Swipe <b>left → right</b> as the ball reaches the ring. Faster = harder, angle it up ~30° for distance.' + (H > W ? '<br>📱 Turn your phone sideways for a bigger view.' : '') : `${pitch.name} coming…`);
   renderHud();
 }
@@ -226,6 +235,9 @@ function flash(t, small, dur){ $('msg').innerHTML = esc(t) + (small ? `<small>${
 
 function renderHud(){
   const p = players[cur]; if(!p) return;
+  if(HAUL()){ $('who').innerHTML = `<b style="color:${p.col}">${esc(p.name)}</b><br><span>Long Haul · <span style="letter-spacing:2px;color:#e8433b">${'●'.repeat(haul.strikes)}${'○'.repeat(Math.max(0, 3 - haul.strikes))}</span></span>`;
+    const best = p.hits.length ? Math.max(...p.hits) : 0;
+    $('recs').innerHTML = `Total <b>${haul.total.toFixed(1)} m</b><br>${haul.hits} hit${haul.hits===1 ? '' : 's'} · longest ${best.toFixed(0)} m<br><span style="opacity:.7">Pitch speed ${Math.round(haul.speed*100)}%</span>`; return; }
   $('who').innerHTML = `<b style="color:${p.col}">${esc(p.name)}</b><br><span>${mode==='practice' ? 'Practice · swing ' + (p.hits.length + 1) : 'Swing ' + Math.min(10, p.hits.length + 1) + ' of 10'}</span>`;
   const best = p.hits.length ? Math.max(...p.hits) : 0, avg = p.hits.length ? p.hits.reduce((a, b)=>a + b, 0)/(mode==='practice' ? p.hits.length : 10) : 0;
   const last = p.hits.length ? p.hits[p.hits.length - 1] : null;
@@ -307,6 +319,11 @@ function result(d, kind, why){
   const p = players[cur]; d = Math.max(0, Math.round(d*10)/10);
   p.hits.push(d); lastResult = {d, kind}; state = 'result'; stT = now; retries = 0;
   $('skipBtn').classList.add('hidden');
+  if(HAUL()){
+    if(kind==='hit'){ haul.total += d; haul.hits++; haul.speed = Math.min(2.2, 1 + 0.07*haul.hits); anchor = ball.x; $('dist').textContent = haul.total.toFixed(1) + ' m';
+      flash('+' + d.toFixed(1) + ' m', 'total ' + haul.total.toFixed(1) + ' m', 1.8); recordHit(p, d); }
+    else { haul.strikes++; flash(haul.strikes >= 3 ? 'STRIKE THREE!' : (kind==='foul' ? 'FOUL' : 'STRIKE!'), haul.strikes >= 3 ? 'you\'re out' : `strike ${haul.strikes} of 3`, 1.6); }
+    renderHud(); return; }
   if(kind==='hit'){ $('dist').textContent = d.toFixed(1) + ' m'; if(hrShown) p.hrs = (p.hrs || 0) + 1; flash(hrShown ? (d >= 250 ? 'MONSTER!' : 'HOME RUN!') : d.toFixed(1) + ' m', hrShown ? d.toFixed(1) + ' m' : '', 2); }
   else flash(kind==='foul' ? 'FOUL' : 'STRIKE!', '0 m', 1.6);
   if(kind==='hit') recordHit(p, d);
@@ -316,6 +333,7 @@ function advance(){
   if(state!=='result' || now - stT < 0.6) return;
   const n = players.length;
   if(mode==='practice'){ nextPitch(); return; }
+  if(HAUL()){ if(haul.strikes >= 3) endHaul(); else nextPitch(); return; }
   if(players.every(p=>p.hits.length >= 10)){ endSet(); return; }
   cur = (cur + 1) % n; nextPitch();
 }
@@ -343,7 +361,7 @@ function update(dt){
     if(trail.length > 160) trail.shift();
     if(!hrShown && ball.x - org > E.FENCE && ball.y > 0.3 && !ball.landed){ hrShown = true; SFX.cheer(); flash('HOME RUN!', '', 1.2); }
     if(ball.y <= 0.02 && ball.t > 0.2) ball.landed = true;
-    $('dist').textContent = Math.max(0, ball.x - org).toFixed(1) + ' m';
+    $('dist').textContent = HAUL() ? (haul.total + Math.max(0, ball.x - org)).toFixed(1) + ' m  (+' + Math.max(0, ball.x - org).toFixed(0) + ')' : Math.max(0, ball.x - org).toFixed(1) + ' m';
     if(ball.state==='done') result(ball.x - org, 'hit', ball.why);
   }
   else if(state==='result' && now - stT > 2.6 && !anyOverlay()) advance();
@@ -476,15 +494,15 @@ function drawSeg(s, gY){
 function markers(x0, x1, gY){
   const S = cam.s; let step = [5, 10, 25, 50, 100, 250].find(v=>v*S >= 60) || 500;
   ctx.textAlign = 'center'; ctx.font = `700 ${Math.max(11, Math.min(15, S*0.6))}px Fredoka, sans-serif`;
-  const o = (state==='hit' || state==='result') ? org : 0;
-  { const X = sx(o + E.FENCE); if(X > -40 && X < W + 40){ ctx.strokeStyle = '#ffcc1f'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(X, gY); ctx.lineTo(X, gY - Math.max(40, 4*S)); ctx.stroke(); ctx.setLineDash([]);
+  const o = HAUL() ? (state==='hit' ? org : anchor) : (state==='hit' || state==='result') ? org : 0, base = HAUL() ? haul.total : 0;
+  { const X = sx(o + E.FENCE); if((!HAUL() || state==='hit') && X > -40 && X < W + 40){ ctx.strokeStyle = '#ffcc1f'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(X, gY); ctx.lineTo(X, gY - Math.max(40, 4*S)); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#ffcc1f'; ctx.fillRect(X - 30, gY - Math.max(40, 4*S) - 16, 60, 16); ctx.fillStyle = '#1a1530'; ctx.fillText('HR 120m', X, gY - Math.max(40, 4*S) - 4); } }
-  for(let m = Math.max(step, Math.ceil((x0 - o)/step)*step); m < x1 - o; m += step){
-    if(m === E.FENCE) continue; const X = sx(o + m), h = Math.max(14, 1.1*S);
-    ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, gY - h, 2, h); ctx.fillStyle = 'rgba(26,21,48,.75)'; ctx.fillRect(X - 17, gY - h - 15, 34, 15); ctx.fillStyle = '#fff'; ctx.fillText(m + 'm', X, gY - h - 3.5);
+  for(let m = Math.max(step, Math.ceil((x0 - o + base)/step)*step); m < x1 - o + base; m += step){
+    if(m === E.FENCE && !HAUL()) continue; const X = sx(o + m - base), h = Math.max(14, 1.1*S);
+    ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, gY - h, 2, h); ctx.fillStyle = 'rgba(26,21,48,.75)'; const lab = m + 'm', lw = Math.max(34, ctx.measureText(lab).width + 8); ctx.fillRect(X - lw/2, gY - h - 15, lw, 15); ctx.fillStyle = '#fff'; ctx.fillText(lab, X, gY - h - 3.5);
   }
   // personal best of this set marker
-  const p = players[cur]; if(p && p.hits.length){ const b = Math.max(...p.hits); if(b > 0 && o + b > x0 && o + b < x1){ const X = sx(o + b); ctx.fillStyle = '#ffcc1f'; ctx.fillRect(X - 1.5, gY - Math.max(30, 2.5*S), 3, Math.max(30, 2.5*S)); ctx.beginPath(); ctx.moveTo(X + 1.5, gY - Math.max(30, 2.5*S)); ctx.lineTo(X + 18, gY - Math.max(30, 2.5*S) + 6); ctx.lineTo(X + 1.5, gY - Math.max(30, 2.5*S) + 12); ctx.fill(); ctx.fillStyle = '#1a1530'; ctx.font = '700 11px Fredoka, system-ui, sans-serif'; ctx.fillText('BEST', X, gY - Math.max(30, 2.5*S) - 4); } }
+  const p = players[cur]; if(!HAUL() && p && p.hits.length){ const b = Math.max(...p.hits); if(b > 0 && o + b > x0 && o + b < x1){ const X = sx(o + b); ctx.fillStyle = '#ffcc1f'; ctx.fillRect(X - 1.5, gY - Math.max(30, 2.5*S), 3, Math.max(30, 2.5*S)); ctx.beginPath(); ctx.moveTo(X + 1.5, gY - Math.max(30, 2.5*S)); ctx.lineTo(X + 18, gY - Math.max(30, 2.5*S) + 6); ctx.lineTo(X + 1.5, gY - Math.max(30, 2.5*S) + 12); ctx.fill(); ctx.fillStyle = '#1a1530'; ctx.font = '700 11px Fredoka, system-ui, sans-serif'; ctx.fillText('BEST', X, gY - Math.max(30, 2.5*S) - 4); } }
 }
 function drawSolid(o){
   const S = cam.s, X = sx(o.x), w = o.w*S, gY = sy(0), T = sy(o.h);
@@ -578,7 +596,7 @@ function incoming(){
 function drawCatcher(){ if(sx(-1) < -60) return; const S = cam.s, cx = -2.1; ctx.fillStyle = '#333'; limb(cx, 0.55, cx - 0.2, 0.05, 0.15, '#666'); limb(cx, 0.55, cx + 0.25, 0.05, 0.15, '#666'); limb(cx, 0.55, cx + 0.05, 1.0, 0.3, '#555'); limb(cx + 0.05, 0.95, cx + 0.45, 0.8, 0.09, '#555'); ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.arc(sx(cx + 0.5), sy(0.82), Math.max(3, 0.13*S), 0, 7); ctx.fill(); head(cx + 0.08, 1.15, '#333', true, 1); }
 // mini map of the field
 function strip(){
-  if(!field || state==='menu') return;
+  if(!field || state==='menu' || HAUL()) return;
   const x0 = 10, x1 = W - 10, y = 108, max = Math.max(300, Math.ceil(((ball ? ball.maxX - org : 0) + 40)/100)*100), X = m=>x0 + (x1 - x0)*Math.min(1, m/max);
   ctx.fillStyle = 'rgba(26,21,48,.55)'; ctx.fillRect(x0 - 4, y - 9, x1 - x0 + 8, 18);
   ctx.fillStyle = '#5ab552'; ctx.fillRect(x0, y - 2, x1 - x0, 4);
@@ -614,6 +632,7 @@ function toMenu(){ ['passScreen', 'endScreen', 'board', 'pauseScreen', 'howScree
 // ---------- menu ----------
 $('nameIn').onchange = ()=>{ try{ localStorage.setItem('hrd-name', myName()); }catch(e){} };
 $('mDerby').onclick = ()=>{ $('nameIn').onchange(); startSet('derby', [myName()]); };
+$('mHaul').onclick = ()=>{ $('nameIn').onchange(); startSet('haul', [myName()]); };
 $('mPractice').onclick = ()=>{ $('nameIn').onchange(); startSet('practice', [myName()]); };
 $('mHow').onclick = ()=>$('howScreen').classList.remove('hidden');
 $('howClose').onclick = ()=>$('howScreen').classList.add('hidden');
@@ -640,16 +659,27 @@ async function endSet(){
   $('endScreen').classList.remove('hidden');
   const res = await recordSet(); res.forEach(r=>{ const el = $('rank_' + r.i); if(el) el.innerHTML = (r.pb ? '⭐ New personal best average! ' : '') + (r.rank ? `World rank <b>#${r.rank}</b> for average` : ''); });
 }
+async function endHaul(){
+  state = 'end'; const p = players[0], hitsOnly = p.hits.filter(h=>h > 0), b = Math.max(0, ...hitsOnly), top = Math.max(1, ...p.hits);
+  $('endTitle').textContent = '🚀 Long Haul over';
+  $('endBody').innerHTML = `<div class="big">${haul.total.toFixed(1)} m</div><div style="text-align:center;font-size:13px;opacity:.8">${haul.hits} hit${haul.hits===1 ? '' : 's'} · longest <b>${b.toFixed(1)} m</b> · pitches up to <b>${haul.top} mph</b></div>
+    <div class="bars">${p.hits.map(h=>`<div class="${h===b && b > 0 ? 'top' : ''}" style="height:${Math.max(3, h/top*100)}%;${h===0 ? 'background:#e8433b' : ''}"></div>`).join('')}</div>
+    <div id="rank_0" style="font-size:13px;text-align:center;margin-top:6px;opacity:.85"></div>`;
+  $('endScreen').classList.remove('hidden');
+  const r = await recordHaul(p); const el = $('rank_0'); if(el) el.innerHTML = (r.pb ? '⭐ New personal best! ' : '') + (r.rank ? `World rank <b>#${r.rank}</b>` : '');
+}
 $('endAgain').onclick = ()=>startSet(mode, players.map(p=>p.name));
 $('endMenu').onclick = toMenu;
-$('endBoard').onclick = ()=>openBoard('set');
+$('endBoard').onclick = ()=>openBoard(HAUL() ? 'haul' : 'set');
 
 // ================= leaderboard (local + shared via Firebase, like Bowling) =================
 const FB_CONFIG = {apiKey:'AIzaSyDv3JfyJWQ6BFJ03WQIK4OJ4OnQWNY5uNo', authDomain:'javelin-toss-fe81d.firebaseapp.com', projectId:'javelin-toss-fe81d', storageBucket:'javelin-toss-fe81d.firebasestorage.app', messagingSenderId:'310679295817', appId:'1:310679295817:web:65a93e4940e62a5ae5ac98'};
 // Season 2 (just-the-ball version): a fresh board. Old entries can't be deleted, so new ones carry an invisible
 // marker at the end of 'how' and the boards only show marked entries. Phone records start again under new keys.
-const S2 = '\u2060', isS2 = how=>String(how || '').endsWith(S2), howTxt = h=>String(h || '').replace(S2, '');
-const cloud = {db:null, loading:null, Q:'hrd2-cloudq'}, LB = {hit:'hrd2-hits', set:'hrd2-sets'}, COL = {hit:'hr_hits', set:'hr_sets'};
+const S2 = '\u2060', isS2 = how=>String(how || '').endsWith(S2), howTxt = h=>String(h || '').replace(S2, '').replace(S3, '');
+// Long Haul runs share hr_sets (so no new rules): a = total in km (the rules cap a below 5000), b = hits, marked with U+2063
+const S3 = '\u2063', isS3 = how=>String(how || '').endsWith(S3);
+const cloud = {db:null, loading:null, Q:'hrd2-cloudq'}, LB = {hit:'hrd2-hits', set:'hrd2-sets', haul:'hrd2-haul'}, COL = {hit:'hr_hits', set:'hr_sets', haul:'hr_sets'};
 function cloudInit(){
   if(cloud.db) return Promise.resolve(cloud.db); if(cloud.loading) return cloud.loading;
   const load = src=>new Promise((ok, bad)=>{ try{ const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ()=>bad(new Error('offline')); document.head.appendChild(sc); }catch(e){ bad(e); } });
@@ -696,6 +726,14 @@ async function recordHit(p, d){
     try{ await cloudFlush(); const db = await cloudInit(); const better = (await db.collection('hr_hits').where('d', '>', d).orderBy('d', 'desc').limit(300).get()).docs.filter(x=>isS2(x.get('how'))).length;
       if(better < 10 && state==='result') hint(`🌍 World #${better + 1} longest hit! <b>${d.toFixed(1)} m</b>`); }catch(e){} }
 }
+async function recordHaul(p){
+  const runs = loadL('haul'), pb = Math.max(0, ...runs.filter(x=>x.name===p.name).map(x=>x.a)), a = Math.round(haul.total*10)/10;
+  runs.push({name:p.name, a, b:haul.hits, how:'Long Haul', when:Date.now()}); runs.sort((x, y)=>y.a - x.a); saveL('haul', runs);
+  const out = {pb:a > pb && pb > 0};
+  if(a > 0) queueBest('haul', {n:p.name, a:Math.round(a*10)/10000, b:haul.hits, how:'Long Haul' + S3});
+  try{ await cloudFlush(); const db = await cloudInit(); out.rank = (await db.collection('hr_sets').where('a', '>', a/1000).orderBy('a', 'desc').limit(300).get()).docs.filter(x=>isS3(x.get('how'))).length + 1; }catch(err){}
+  return out;
+}
 async function recordSet(){
   if(mode==='practice') return [];
   const sets = loadL('set'), out = [];
@@ -711,17 +749,17 @@ function openBoard(k){ if(k) boardKind = k; renderBoard(); $('board').classList.
 function renderBoard(){
   document.querySelectorAll('[data-bk]').forEach(b=>{ b.classList.toggle('on', b.dataset.bk===boardKind); b.onclick = ()=>{ boardKind = b.dataset.bk; renderBoard(); }; });
   document.querySelectorAll('[data-bw]').forEach(b=>{ b.classList.toggle('on', b.dataset.bw===boardWho); b.onclick = ()=>{ boardWho = b.dataset.bw; renderBoard(); }; });
-  const dd = t=>new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short'}), hit = boardKind==='hit';
-  const draw = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${esc(howTxt(e.how))}${!hit && e.b ? ' · longest ' + Number(e.b).toFixed(1) + ' m' : ''} · ${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${Number(hit ? e.d : e.a).toFixed(1)} m</td></tr>`).join('')
-    : `<tr><td>–</td><td>Nothing yet. ${hit ? 'Hit one to get on the board!' : 'Finish a derby to get on the board!'}</td><td></td></tr>`; };
-  $('boardFoot').textContent = (hit ? 'Longest single hit, measured where the ball finally stops. Derby and practice both count.' : 'Average distance over a 10-swing derby (misses and fouls count as 0).') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
+  const dd = t=>new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short'}), hit = boardKind==='hit', hl = boardKind==='haul';
+  const draw = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${hl ? e.b + ' hit' + (e.b==1 ? '' : 's') : esc(howTxt(e.how)) + (!hit && e.b ? ' · longest ' + Number(e.b).toFixed(1) + ' m' : '')} · ${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${Number(hit ? e.d : e.a).toFixed(1)} m</td></tr>`).join('')
+    : `<tr><td>–</td><td>Nothing yet. ${hit ? 'Hit one to get on the board!' : hl ? 'Finish a Long Haul run to get on the board!' : 'Finish a derby to get on the board!'}</td><td></td></tr>`; };
+  $('boardFoot').textContent = (hit ? 'Longest single hit, measured where the ball finally stops. Every mode counts.' : hl ? 'Total distance in one Long Haul run (3 strikes and out).' : 'Average distance over a 10-swing derby (misses and fouls count as 0).') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
   const wait = cloudQ().filter(it=>it.k===boardKind);
-  if(wait.length) $('boardFoot').textContent += ' ⏳ Waiting to send: ' + wait.map(it=>`${it.d.n} ${valOf(it).toFixed(1)} m` + (it.err ? ` (tried ${it.tries}×: ${it.err})` : '')).join(', ');
+  if(wait.length) $('boardFoot').textContent += ' ⏳ Waiting to send: ' + wait.map(it=>`${it.d.n} ${(it.k==='haul' ? valOf(it)*1000 : valOf(it)).toFixed(1)} m` + (it.err ? ` (tried ${it.tries}×: ${it.err})` : '')).join(', ');
   if(boardWho==='phone'){ draw(loadL(boardKind)); return; }
   const my = ++boardReq; $('boardList').innerHTML = '<tr><td>…</td><td>Loading…</td><td></td></tr>';
   cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(hit ? 'd' : 'a', 'desc').limit(300).get()).then(snap=>{ if(my!==boardReq) return;
     if(!cloudQ().some(it=>it.k===boardKind)) $('boardFoot').textContent = $('boardFoot').textContent.replace(/ ⏳.*$/, '');
-    draw(snap.docs.filter(x=>isS2(x.get('how'))).map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a')), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
+    draw(snap.docs.filter(x=>(hl ? isS3 : isS2)(x.get('how'))).map(x=>({name:String(x.get('n') || 'Player'), d:Number(x.get('d')), a:Number(x.get('a'))*(hl ? 1000 : 1), b:Number(x.get('b') || 0), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
     .catch(()=>{ if(my===boardReq) $('boardList').innerHTML = '<tr><td>📡</td><td>Couldn\'t reach the leaderboard. Check your connection, or look at This phone.</td><td></td></tr>'; });
 }
 $('mBoard').onclick = ()=>openBoard();

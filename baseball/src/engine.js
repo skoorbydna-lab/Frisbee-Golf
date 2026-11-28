@@ -30,8 +30,8 @@ function surfAt(f, x, it){
 
 // ---------- pitch ----------
 const PITCHES = [{name:'Fastball', v:[27, 30], drop:0}, {name:'Changeup', v:[19, 22], drop:0}, {name:'Curveball', v:[22, 24.5], drop:7}, {name:'Slider', v:[24, 26.5], drop:3}];
-function newPitch(dist, y0){
-  const k = PITCHES[Math.floor(rand()*PITCHES.length)], v = k.v[0] + rand()*(k.v[1] - k.v[0]);
+function newPitch(dist, y0, mult){
+  const k = PITCHES[Math.floor(rand()*PITCHES.length)], v = (k.v[0] + rand()*(k.v[1] - k.v[0]))*(mult || 1);
   const x0 = dist || MOUND; y0 = y0 || 1.9; const yT = 0.75 + rand()*0.35, T = x0/v, g = G + k.drop;
   const vy = (yT - y0 + 0.5*g*T*T)/T;
   return {name:k.name, v, mph:Math.round(v*2.237), T, x0, y0, vy, g, yT};
