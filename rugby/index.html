@@ -84,7 +84,7 @@
     <p style="opacity:.75;margin-top:3px">Flick the ball between the posts. Every kick is further out, wider and windier.</p>
     <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
     <button class="btn" id="mChallenge">🏆 Challenge<small>Keep converting. It gets harder every goal; three misses and you're out.</small></button>
-    <button class="btn green" id="mPractice">🎯 Practice<small>No lives. Retry any kick you miss.</small></button>
+    <button class="btn green" id="mPractice">🎯 Practice<small>No lives. Miss and you take the same kick again.</small></button>
     <button class="btn blue" id="mBoard">🏅 Leaderboard<small>Most goals in a Challenge, and longest conversion.</small></button>
     <button class="btn grey" id="mHow">❓ How to play</button>
     <div class="row" style="margin-top:10px"><button class="chip" id="setSnd">Sound: On</button></div>
@@ -100,7 +100,7 @@
     <p>💪 <b>Speed</b> of the flick is power. Long kicks need a fast flick, but over-hitting doesn't matter: anything over the bar between the posts counts.</p>
     <p>🍌 <b>Curve</b> your flick and the ball follows its shape: it sets off the way your finger starts and bends the way your finger turns. Use it against the wind.</p>
     <p>🌬️ <b>Wind</b>: the arrow at the top shows which way it's blowing as you look at the posts, and how hard. The flags on the posts blow with it.</p>
-    <p>📈 Each goal moves you further out and wider, and the wind gets up. In a Challenge, three misses and you're out.</p>
+    <p>📈 Each goal moves you further out and wider, and the wind gets up. Miss and you take the same kick again (same spot, same wind) until you get it. In a Challenge, three misses and you're out.</p>
     <button class="btn" id="howClose">Got it</button>
   </div>
 </div>
@@ -252,7 +252,7 @@ function newKick(first, same){
   ball = null; state = 'aim'; stT = now; resShown = false; trail = [];
   $('retryBtn').classList.add('hidden');
   const side = Math.abs(kick.x) < 1 ? 'in front of the posts' : `${Math.abs(kick.x).toFixed(0)} m ${kick.x < 0 ? 'left' : 'right'}`;
-  hint((first ? '<b>Flick up</b> to kick. Curve the flick to bend it. ' : '') + `${kick.z.toFixed(0)} m out, ${side} · <b>${E.kickDist(kick).toFixed(0)} m</b> kick`);
+  hint((first ? '<b>Flick up</b> to kick. Curve the flick to bend it. ' : same ? '↻ <b>Same kick again.</b> ' : '') + `${kick.z.toFixed(0)} m out, ${side} · <b>${E.kickDist(kick).toFixed(0)} m</b> kick`);
   renderHud(); renderWind();
 }
 function renderHud(){
@@ -348,13 +348,13 @@ function finishKick(){
   kicks.push({d, good}); state = 'result'; stT = now;
   if(good){ goals++; level++; if(d > longest) longest = d; recordLong(d); }
   else if(mode==='challenge') lives--;
-  else $('retryBtn').classList.remove('hidden');
   renderHud();
 }
 function advance(){
   if(state!=='result') return;
   if(mode==='challenge' && lives <= 0){ endGame(); return; }
-  newKick();
+  const missed = kicks.length && !kicks[kicks.length - 1].good;
+  newKick(false, missed);                 // a miss always comes back: same spot, same wind
 }
 $('retryBtn').onclick = ()=>{ if(state==='result') newKick(false, true); };
 
@@ -368,8 +368,7 @@ function update(dt){
     if(ball.res && !resShown) onResult(ball.res);
     if(ball.state==='done' || (ball.res && ball.t > 2.6) || ball.t > 6){ if(!resShown) onResult(ball.res || 'short'); finishKick(); }
   }
-  else if(state==='result' && now - stT > 2.2 && mode==='challenge' && !anyOverlay()) advance();
-  else if(state==='result' && now - stT > 2.2 && mode==='practice' && ball && ball.res==='goal' && !anyOverlay()) advance();
+  else if(state==='result' && now - stT > 2.2 && !anyOverlay()) advance();
 }
 
 // ---------- drawing ----------
@@ -551,7 +550,7 @@ d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullsc
 render();
 })();
 </script>
-<script id="verCheck">(()=>{ const B = '1795989766'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+<script id="verCheck">(()=>{ const B = '1795990201'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
   if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 </body>

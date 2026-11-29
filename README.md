@@ -66,7 +66,7 @@ Side-on baseball hitting, in [`baseball/`](baseball/). **Play:** https://skoorby
 Rugby conversion kicking, in [`rugby/`](rugby/). **Play:** https://skoorbydna-lab.github.io/Frisbee-Golf/rugby/
 - **Kick:** you're behind the ball on its tee looking at the posts. Flick up: the flick's direction aims (straight up = middle of the posts), its speed is power, and curving the flick swerves the ball the way the flick curls at the end.
 - **Wind:** shown by the arrow at the top (as you look at the posts) and the flags on the uprights; it pushes the ball while it flies.
-- **Challenge:** each goal moves the next kick further out (10 m → 45 m+) and wider (up to 32 m off centre), and the wind gets up (to about 50 km/h). Three misses and you're out. **Practice:** no lives, retry any miss.
+- **Challenge:** a miss always repeats the same kick (same spot, same wind); each goal moves the next kick further out (10 m → 45 m+) and wider (up to 32 m off centre), and the wind gets up (to about 50 km/h). Three misses and you're out. **Practice:** no lives, retry any miss.
 - **Leaderboard:** shares the Home Run Derby collections so no new Firebase rules were needed: most goals → `hr_sets` (a = goals, b = longest), longest goal → `hr_hits` (d = metres), both marked with an invisible U+2064 at the end of `how`.
 - Build: `cd rugby && python3 build.py`. Tests: `node tests/kick.js` (physics and the difficulty ladder), `node tests/game_test.js` (a Challenge by real flicks, after extracting the scripts to `/tmp/ck0.js` and `/tmp/ck1.js`).
 
