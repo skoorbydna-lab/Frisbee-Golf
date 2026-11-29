@@ -98,7 +98,7 @@
     <p>🏉 You're behind the ball on its tee, looking at the posts. <b>Flick up</b> the screen to kick.</p>
     <p>🎯 <b>Direction</b>: the way you flick is where it goes. Straight up goes at the middle of the posts.</p>
     <p>💪 <b>Speed</b> of the flick is power. Long kicks need a fast flick, but over-hitting doesn't matter: anything over the bar between the posts counts.</p>
-    <p>🍌 <b>Curve</b> your flick to bend the ball: it swerves the way your flick curls at the end. Use it against the wind.</p>
+    <p>🍌 <b>Curve</b> your flick and the ball follows its shape: it sets off the way your finger starts and bends the way your finger turns. Use it against the wind.</p>
     <p>🌬️ <b>Wind</b>: the arrow at the top shows which way it's blowing as you look at the posts, and how hard. The flags on the posts blow with it.</p>
     <p>📈 Each goal moves you further out and wider, and the wind gets up. In a Challenge, three misses and you're out.</p>
     <button class="btn" id="howClose">Got it</button>
@@ -320,9 +320,13 @@ function readFlick(P){
   let s = 0; for(let i = 1; i < P.length; i++){ if(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) < 1.5 && i < P.length - 3) s = i; }
   const Q = P.slice(s), a = Q[0], b = Q[Q.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   const dur = Math.max(0.03, b[2] - a[2]), sp = L/dur/H;
-  let off = 0; for(const q of Q){ const o = (dx*(q[1] - a[1]) - dy*(q[0] - a[0]))/Math.max(1, L); if(Math.abs(o) > Math.abs(off)) off = o; }
-  const bend = off/Math.max(1, L), spin = Math.abs(bend) < 0.035 ? 0 : Math.max(-1, Math.min(1, -bend*5));   // bulging one way → swerves the other (the way the flick curls at the end)
-  return {dx, dy, L, sp, power:Math.max(0.08, Math.min(1, (sp - 0.6)/3.0)), yaw:Math.max(-0.5, Math.min(0.5, Math.atan2(dx, -dy)*0.5)), spin, pts:Q};
+  // the ball follows the shape of the flick: it sets off the way the finger starts and bends the way the finger turns
+  const at = f=>{ let acc = 0, tot = 0; for(let i = 1; i < Q.length; i++) tot += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]);
+    for(let i = 1; i < Q.length; i++){ acc += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); if(acc >= f*tot) return Q[i]; } return b; };
+  const p1 = at(0.4), p2 = at(0.6), dirA = Math.atan2(p1[0] - a[0], -(p1[1] - a[1])), dirB = Math.atan2(b[0] - p2[0], -(b[1] - p2[1]));
+  const turn = Q.length >= 4 && L > 40 ? dirB - dirA : 0, spin = Math.abs(turn) < 0.09 ? 0 : Math.max(-1, Math.min(1, turn*1.8));
+  const start = Q.length >= 4 && L > 40 ? dirA : Math.atan2(dx, -dy);
+  return {dx, dy, L, sp, power:Math.max(0.08, Math.min(1, (sp - 0.6)/3.0)), yaw:Math.max(-0.5, Math.min(0.5, start*0.5)), spin, pts:Q};
 }
 function flick(P){
   const f = readFlick(P);
@@ -547,7 +551,7 @@ d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullsc
 render();
 })();
 </script>
-<script id="verCheck">(()=>{ const B = '1795989334'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+<script id="verCheck">(()=>{ const B = '1795989766'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
   if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 </body>
