@@ -1480,7 +1480,7 @@ d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullsc
 render();
 })();
 </script>
-<script id="verCheck">(()=>{ const B = '1795988662'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+<script id="verCheck">(()=>{ const B = '1795989334'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
   if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 </body>

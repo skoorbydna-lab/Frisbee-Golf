@@ -20,7 +20,8 @@ function newKick(n){
 const kickDist = k=>Math.hypot(k.x, k.z);
 // yaw: radians right (+) / left (−) of the line to the middle of the posts; power 0..1; spin −1..1 (+ swerves right)
 function launch(k, yaw, power, spin){
-  const a = Math.atan2(-k.x, -k.z) + yaw, sp = 15 + 21*power, el = 34*Math.PI/180, h = sp*Math.cos(el);
+  // facing the posts, screen-right is a smaller heading angle, so a flick to the right (yaw > 0) subtracts
+  const a = Math.atan2(-k.x, -k.z) - yaw, sp = 15 + 21*power, el = 34*Math.PI/180, h = sp*Math.cos(el);
   return {x:k.x, y:0.16, z:k.z, vx:Math.sin(a)*h, vy:sp*Math.sin(el), vz:Math.cos(a)*h, spin, t:0, state:'fly', res:null, cross:null, maxY:0, ev:[]};
 }
 const SUB = 1/480;
