@@ -1,6 +1,6 @@
 # Frisbee Golf 🥏
 
-*Also in this repo: **[Strike Night Bowling](https://skoorbydna-lab.github.io/Frisbee-Golf/bowling/)** 🎳 and **[Home Run Derby](https://skoorbydna-lab.github.io/Frisbee-Golf/baseball/)** ⚾, see below.*
+*Also in this repo: **[Strike Night Bowling](https://skoorbydna-lab.github.io/Frisbee-Golf/bowling/)** 🎳, **[Home Run Derby](https://skoorbydna-lab.github.io/Frisbee-Golf/baseball/)** ⚾ and **[Conversion Kings](https://skoorbydna-lab.github.io/Frisbee-Golf/rugby/)** 🏉, see below.*
 
 A first-person 3D disc golf game for phones, built with three.js.
 
@@ -61,6 +61,14 @@ Side-on baseball hitting, in [`baseball/`](baseball/). **Play:** https://skoorby
 - **Modes:** Derby (10 swings, average ÷10), Long Haul (each hit starts where the last stopped and the total adds up; every hit makes pitches 7% faster, up to 2.2×; 3 strikes and out), Pass & play (2–4), Practice. Full screen button in the menu.
 - **Leaderboard:** longest single hit (`hr_hits`: n, d, how, t) and best 10-swing average (`hr_sets`: n, a, b, how, t) in Firebase, plus this phone. Personal bests only; anything refused is kept and re-sent. Long Haul totals are stored in `hr_sets` too (a = total in km, b = hits) marked with U+2063. Season 2 (this version) marks its entries with an invisible U+2060 at the end of `how`, and the boards show only those, so the old batter-view scores are hidden.
 - Build: `cd baseball && python3 build.py`. Tests: `node tests/carry.js` (engine), `node tests/ball_test.js` (a full derby by real swipes), `node tests/haul_test.js` (a Long Haul run), `node tests/cloud_test.js` (leaderboard sending), after extracting the scripts to `/tmp/hr0.js` and `/tmp/hr1.js`.
+
+## Conversion Kings 🏉
+Rugby conversion kicking, in [`rugby/`](rugby/). **Play:** https://skoorbydna-lab.github.io/Frisbee-Golf/rugby/
+- **Kick:** you're behind the ball on its tee looking at the posts. Flick up: the flick's direction aims (straight up = middle of the posts), its speed is power, and curving the flick swerves the ball the way the flick curls at the end.
+- **Wind:** shown by the arrow at the top (as you look at the posts) and the flags on the uprights; it pushes the ball while it flies.
+- **Challenge:** each goal moves the next kick further out (10 m → 45 m+) and wider (up to 32 m off centre), and the wind gets up (to about 50 km/h). Three misses and you're out. **Practice:** no lives, retry any miss.
+- **Leaderboard:** shares the Home Run Derby collections so no new Firebase rules were needed: most goals → `hr_sets` (a = goals, b = longest), longest goal → `hr_hits` (d = metres), both marked with an invisible U+2064 at the end of `how`.
+- Build: `cd rugby && python3 build.py`. Tests: `node tests/kick.js` (physics and the difficulty ladder), `node tests/game_test.js` (a Challenge by real flicks, after extracting the scripts to `/tmp/ck0.js` and `/tmp/ck1.js`).
 
 ## Publishing
 After building any of the games, run `python3 stamp.py` from the repo root. It stamps all three pages with a version and writes `version.txt` beside each; a phone showing an older cached copy reloads into the new one when the game opens.

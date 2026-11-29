@@ -8,7 +8,7 @@ SNIP = """<script id="verCheck">(()=>{ const B = '%s'; try{ fetch('version.txt?'
   if(!/^\\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 """
-for d in ['', 'bowling/', 'baseball/']:
+for d in ['', 'bowling/', 'baseball/', 'rugby/']:
     f = root/d/'index.html'; s = f.read_text()
     s = re.sub(r'<script id="verCheck">.*?</script>\n', '', s, flags=re.S)
     i = s.rindex('</body>'); s = s[:i] + SNIP % v + s[i:]

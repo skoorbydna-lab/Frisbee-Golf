@@ -160,7 +160,7 @@
 
 <div class="overlay" id="menuScreen">
   <div class="card">
-    <div class="gamesBar" id="sportRow"><button data-sport="disc">🥏 Disc golf</button><button data-sport="golf">⛳ Golf</button><a href="bowling/" class="other">🎳 Bowling</a><a href="baseball/" class="other">⚾ Baseball</a></div>
+    <div class="gamesBar" id="sportRow"><button data-sport="disc">🥏 Disc golf</button><button data-sport="golf">⛳ Golf</button><a href="bowling/" class="other">🎳 Bowling</a><a href="baseball/" class="other">⚾ Baseball</a><a href="rugby/" class="other">🏉 Rugby</a></div>
     <h1 id="gameTitle">Disc Golf Tour</h1>
     <p style="opacity:.7;margin-top:2px">54 holes · 4 courses · open, canyon &amp; island</p>
     <div class="row" id="courseRow" style="margin-top:8px">
@@ -3886,7 +3886,7 @@ d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullsc
 render();
 })();
 </script>
-<script id="verCheck">(()=>{ const B = '1795891234'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+<script id="verCheck">(()=>{ const B = '1795988662'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
   if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 </body>

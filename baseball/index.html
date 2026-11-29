@@ -73,7 +73,7 @@
 
 <div class="overlay" id="menu">
   <div class="card">
-    <div class="gamesBar" id="gamesBar"><a href="../?sport=disc" class="">🥏 Disc golf</a><a href="../?sport=golf" class="">⛳ Golf</a><a href="../bowling/" class="">🎳 Bowling</a><a href="../baseball/" class="here">⚾ Baseball</a></div>
+    <div class="gamesBar" id="gamesBar"><a href="../?sport=disc" class="">🥏 Disc golf</a><a href="../?sport=golf" class="">⛳ Golf</a><a href="../bowling/" class="">🎳 Bowling</a><a href="../baseball/" class="here">⚾ Baseball</a><a href="../rugby/" class="">🏉 Rugby</a></div>
     <h1>⚾ Home Run Derby</h1>
     <p style="opacity:.75;margin-top:3px">The ball flies in. Swipe through it. Hit it a mile.</p>
     <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
@@ -936,7 +936,7 @@ d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullsc
 render();
 })();
 </script>
-<script id="verCheck">(()=>{ const B = '1795891234'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+<script id="verCheck">(()=>{ const B = '1795988662'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
   if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
   const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
 </body>

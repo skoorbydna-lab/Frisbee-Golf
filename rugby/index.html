@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#241a44">
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<title>Conversion Kings</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1a1530;--cream:#fff8e8;--orange:#ff8a1f;--pink:#ff4f9a;--gold:#ffcc1f;--teal:#19c2c9;--blue:#2f6fe0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#7cc7ff;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink)}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .pill{background:var(--cream);border:3px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink);padding:5px 9px;font-weight:600}
+  #top{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:flex-start;pointer-events:none}
+  #who{font-size:14px;line-height:1.2}
+  #who b{font-size:16px}
+  #recs{font-size:13px;line-height:1.25;text-align:right;margin-left:auto}
+  .btnS{pointer-events:auto;font:600 13px 'Fredoka',sans-serif;color:var(--ink);padding:3px 10px;cursor:pointer}
+  #dist{position:fixed;left:50%;top:calc(146px + env(safe-area-inset-top));transform:translateX(-50%);font-size:34px;font-weight:700;color:#fff;
+       text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 5px 0 var(--ink);pointer-events:none;white-space:nowrap}
+  #msg{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%) scale(.9);font-size:44px;font-weight:700;color:#fff;letter-spacing:1px;
+       text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 5px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s, transform .25s;text-align:center;white-space:nowrap}
+  #msg.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #msg small{display:block;font-size:19px;letter-spacing:0}
+  #bottom{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;pointer-events:none;align-items:center}
+  #hint{font-size:14px;text-align:center;max-width:460px;background:rgba(255,248,232,.94)}
+  #hint b{color:#c2410c}
+  #skipBtn{pointer-events:auto;position:fixed;right:10px;top:calc(140px + env(safe-area-inset-top))}
+  .hidden{display:none !important}
+  .overlay{position:fixed;inset:0;background:rgba(26,21,48,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+  .card{background:var(--cream);border:4px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:16px;max-width:440px;width:100%;max-height:92vh;overflow:auto}
+  .card h1{margin:0;font-size:34px;line-height:1;color:var(--blue);text-shadow:2px 2px 0 var(--ink)}
+  .card h2{margin:0 0 8px}
+  .card p{margin:6px 0}
+  .btn{display:block;width:100%;margin:8px 0 0;padding:11px;border:3px solid var(--ink);border-radius:14px;background:var(--orange);color:#fff;font:700 18px 'Fredoka',sans-serif;box-shadow:0 3px 0 var(--ink);text-shadow:0 2px 0 rgba(0,0,0,.25);cursor:pointer;text-align:center;text-decoration:none}
+  .btn small{display:block;font-size:12.5px;font-weight:500;opacity:.95}
+  .btn.alt{background:var(--teal)} .btn.pink{background:var(--pink)} .btn.grey{background:#8b86a3} .btn.blue{background:var(--blue)} .btn.green{background:#2f9e4a}
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .chip{flex:1;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:7px 6px;font:600 14px 'Fredoka',sans-serif;color:var(--ink);box-shadow:0 2px 0 var(--ink);cursor:pointer;text-align:center}
+  .chip.on{background:var(--gold)}
+  input.name{width:100%;font:600 16px 'Fredoka',sans-serif;padding:8px;border:3px solid var(--ink);border-radius:12px;margin:3px 0}
+  table.sc{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  table.sc td{border-bottom:1px solid rgba(0,0,0,.12);padding:4px}
+  .big{font-size:40px;font-weight:700;text-align:center;line-height:1.1}
+  .bars{display:flex;gap:3px;align-items:flex-end;height:64px;margin:6px 0 2px}
+  .bars div{flex:1;background:var(--teal);border:2px solid var(--ink);border-radius:5px 5px 0 0;min-height:3px;position:relative}
+  .bars div.top{background:var(--gold)}
+  .legend{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13px;align-items:center;margin-top:6px}
+  .legend i{font-style:normal;font-size:18px;text-align:center}
+  .gamesBar{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+  .gamesBar>*{flex:1 1 auto;text-align:center;padding:5px 4px;border:2.5px solid #1a1530;border-radius:11px;background:#fff;color:#1a1530;font:600 12px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 0 #1a1530;white-space:nowrap;cursor:pointer}
+  .gamesBar>.on,.gamesBar>.here{background:#ffcc1f}
+  #top{gap:6px}
+  #windBox{margin-left:auto;display:flex;flex-direction:column;align-items:center;padding:4px 8px;font-size:12px;line-height:1.1}
+  #windBox canvas{width:40px;height:40px}
+  #recs{margin-left:0 !important}
+  .bars div.miss{background:#e8433b}
+  #msg{top:30%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <div class="pill" id="who"><b>Player</b><br><span></span></div>
+  <div class="pill" id="windBox"><canvas id="windCv" width="64" height="64"></canvas><div id="windTxt">No wind</div></div>
+  <div class="pill" id="recs"></div>
+  <button class="pill btnS" id="menuBtn">☰</button>
+</div>
+<div id="msg"></div>
+<div id="bottom">
+  <button class="pill btnS hidden" id="retryBtn">↻ Same kick again</button>
+  <div class="pill" id="hint"></div>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <div class="gamesBar" id="gamesBar"><a href="../?sport=disc">🥏 Disc golf</a><a href="../?sport=golf">⛳ Golf</a><a href="../bowling/">🎳 Bowling</a><a href="../baseball/">⚾ Baseball</a><a href="./" class="here">🏉 Rugby</a></div>
+    <h1>🏉 Conversion Kings</h1>
+    <p style="opacity:.75;margin-top:3px">Flick the ball between the posts. Every kick is further out, wider and windier.</p>
+    <input class="name" id="nameIn" maxlength="14" placeholder="Your name">
+    <button class="btn" id="mChallenge">🏆 Challenge<small>Keep converting. It gets harder every goal; three misses and you're out.</small></button>
+    <button class="btn green" id="mPractice">🎯 Practice<small>No lives. Retry any kick you miss.</small></button>
+    <button class="btn blue" id="mBoard">🏅 Leaderboard<small>Most goals in a Challenge, and longest conversion.</small></button>
+    <button class="btn grey" id="mHow">❓ How to play</button>
+    <div class="row" style="margin-top:10px"><button class="chip" id="setSnd">Sound: On</button></div>
+    <div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="howScreen">
+  <div class="card">
+    <h2>❓ How to play</h2>
+    <p>🏉 You're behind the ball on its tee, looking at the posts. <b>Flick up</b> the screen to kick.</p>
+    <p>🎯 <b>Direction</b>: the way you flick is where it goes. Straight up goes at the middle of the posts.</p>
+    <p>💪 <b>Speed</b> of the flick is power. Long kicks need a fast flick, but over-hitting doesn't matter: anything over the bar between the posts counts.</p>
+    <p>🍌 <b>Curve</b> your flick to bend the ball: it swerves the way your flick curls at the end. Use it against the wind.</p>
+    <p>🌬️ <b>Wind</b>: the arrow at the top shows which way it's blowing as you look at the posts, and how hard. The flags on the posts blow with it.</p>
+    <p>📈 Each goal moves you further out and wider, and the wind gets up. In a Challenge, three misses and you're out.</p>
+    <button class="btn" id="howClose">Got it</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endScreen">
+  <div class="card">
+    <h2 id="endTitle">Full time</h2>
+    <div id="endBody"></div>
+    <button class="btn" id="endAgain">Play again</button>
+    <button class="btn blue" id="endBoard">🏅 Leaderboard</button>
+    <button class="btn grey" id="endMenu">Menu</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="board">
+  <div class="card">
+    <h2>🏅 Leaderboard</h2>
+    <div class="row"><button class="chip" data-bk="score">Most goals</button><button class="chip" data-bk="long">Longest goal</button></div>
+    <div class="row"><button class="chip" data-bw="world">🌍 World</button><button class="chip" data-bw="phone">📱 This phone</button></div>
+    <table class="sc" id="boardList"></table>
+    <p id="boardFoot" style="font-size:12px;opacity:.75"></p>
+    <button class="btn grey" id="boardClose">Close</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseScreen">
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="chip fsBtn">⛶ Full screen</button></div>
+    <button class="btn" id="pResume">Resume</button>
+    <button class="btn alt" id="pHow">❓ How to play</button>
+    <button class="btn grey" id="pQuit">Quit to menu</button>
+  </div>
+</div>
+
+<script>
+// Conversion Kings engine: where each kick is taken from, the wind, the ball's flight and whether it's a goal.
+// Pitch coordinates (metres): x across the pitch (posts centred on x = 0, touchlines at ±35),
+// z out from the goal line (posts at z = 0, the field is z > 0, in-goal z < 0), y up.
+const E = (()=>{
+let seed = 1;
+function setSeed(s){ seed = (s >>> 0) || 1; }
+function rand(){ seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+
+const G = 9.81, K = 0.0032, WIND = 0.5, CURL = 0.17;   // drag, direct wind push, swerve from a curved swipe
+const HALF = 2.8, BAR = 3.0, POST_H = 16, R = 0.16, TOUCH = 35;
+
+// kick number n (0 = first): further back, wider out and windier as n grows
+function newKick(n){
+  const back = 10 + Math.min(32, n*1.7) + rand()*6;
+  const wide = Math.min(32, 3 + n*2.4)*rand();
+  const x = (rand() < 0.5 ? -1 : 1)*wide;
+  const ws = n < 1 ? 0 : Math.min(14, 1.5 + (n - 1)*1.0)*(0.55 + 0.45*rand()), wa = rand()*Math.PI*2;
+  return {n, x, z:back, wind:{x:Math.cos(wa)*ws, z:Math.sin(wa)*ws, s:ws}};
+}
+const kickDist = k=>Math.hypot(k.x, k.z);
+// yaw: radians right (+) / left (−) of the line to the middle of the posts; power 0..1; spin −1..1 (+ swerves right)
+function launch(k, yaw, power, spin){
+  const a = Math.atan2(-k.x, -k.z) + yaw, sp = 15 + 21*power, el = 34*Math.PI/180, h = sp*Math.cos(el);
+  return {x:k.x, y:0.16, z:k.z, vx:Math.sin(a)*h, vy:sp*Math.sin(el), vz:Math.cos(a)*h, spin, t:0, state:'fly', res:null, cross:null, maxY:0, ev:[]};
+}
+const SUB = 1/480;
+function step(b, w, dt){ let n = Math.max(1, Math.ceil(dt/SUB)); const h = dt/n; while(n-- > 0 && b.state!=='done') sub(b, w, h); }
+function sub(b, w, h){
+  b.t += h;
+  const rx = b.vx - w.x, rz = b.vz - w.z, ry = b.vy, rs = Math.sqrt(rx*rx + ry*ry + rz*rz);
+  let ax = -K*rs*rx + WIND*w.x, ay = -G - K*rs*ry, az = -K*rs*rz + WIND*w.z;
+  const vh = Math.sqrt(b.vx*b.vx + b.vz*b.vz);
+  if(b.y > 0.2 && vh > 1){ const dx = b.vx/vh, dz = b.vz/vh; ax += b.spin*CURL*vh*(-dz); az += b.spin*CURL*vh*dx; }   // right of travel = (−dz, dx)
+  b.vx += ax*h; b.vy += ay*h; b.vz += az*h;
+  const pz = b.z, px = b.x, py = b.y;
+  b.x += b.vx*h; b.y += b.vy*h; b.z += b.vz*h; if(b.y > b.maxY) b.maxY = b.y;
+  // through the plane of the posts?
+  if(pz > 0 && b.z <= 0 && !b.res){
+    const f = pz/(pz - b.z), cx = px + (b.x - px)*f, cy = py + (b.y - py)*f, ax_ = Math.abs(cx);
+    b.cross = {x:cx, y:cy};
+    if(ax_ <= HALF - R){
+      if(cy > BAR + R) b.res = 'goal';
+      else if(cy >= BAR - R){ if(cy >= BAR){ b.res = 'goal'; b.how = 'bar'; b.ev.push('bar'); b.vy = Math.abs(b.vy)*0.5 + 1; b.vz *= 0.6; }
+        else { b.res = 'bar'; b.ev.push('bar'); b.z = 0.02; b.vz = Math.abs(b.vz)*0.35; b.vy = -Math.abs(b.vy)*0.3; } }
+      else b.res = 'under';
+    } else if(ax_ < HALF + R && cy < POST_H){
+      b.res = 'post'; b.ev.push('post'); b.z = 0.02; b.vz = Math.abs(b.vz)*0.35; b.vx = b.vx*0.5 + Math.sign(cx)*2.5;
+    } else b.res = cx < 0 ? 'wideL' : 'wideR';
+  }
+  // the ground
+  if(b.y <= 0){
+    if(!b.res && b.t > 0.1) b.res = 'short';
+    b.y = 0; if(b.vy < -1.5){ b.vy = -b.vy*0.42; b.vx *= 0.6; b.vz *= 0.6; b.ev.push('bounce'); } else b.vy = 0;
+    const fr = Math.max(0, 1 - 2.5*h); b.vx *= fr; b.vz *= fr;
+    if(Math.hypot(b.vx, b.vz) < 0.6 && b.vy===0) b.state = 'done';
+  }
+  if(b.t > 7) b.state = 'done';
+}
+function simulate(k, b){ while(b.state==='fly' && !(b.res && b.t > 3.2)) step(b, k.wind, 1/60); return b; }
+
+return {setSeed, rand, G, HALF, BAR, POST_H, R, TOUCH, newKick, kickDist, launch, step, simulate};
+})();
+if(typeof module !== 'undefined') module.exports = E;
+
+</script>
+<script>
+(()=>{
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cv = $('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); if(kick) setCam(kick); }
+addEventListener('resize', ()=>resize());
+
+const settings = (()=>{ try{ return Object.assign({sound:true}, JSON.parse(localStorage.getItem('ck-settings')) || {}); }catch(e){ return {sound:true}; } })();
+const saveSettings = ()=>{ try{ localStorage.setItem('ck-settings', JSON.stringify(settings)); }catch(e){} };
+const renderSettings = ()=>{ $('setSnd').textContent = 'Sound: ' + (settings.sound ? 'On' : 'Off'); };
+$('setSnd').onclick = ()=>{ settings.sound = !settings.sound; saveSettings(); renderSettings(); }; renderSettings();
+$('nameIn').value = localStorage.getItem('ck-name') || '';
+const myName = ()=>($('nameIn').value.trim() || 'Player').slice(0, 14);
+$('nameIn').onchange = ()=>{ try{ localStorage.setItem('ck-name', myName()); }catch(e){} };
+
+// ---------- sound ----------
+let AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function noise(dur, f0, f1, type, vol){ const a = ac(); if(!a || !settings.sound) return; const n = Math.floor(a.sampleRate*dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for(let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/n, 2);
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; fl.type = type || 'bandpass'; fl.frequency.setValueAtTime(f0, a.currentTime); fl.frequency.exponentialRampToValueAtTime(Math.max(30, f1), a.currentTime + dur);
+  g.gain.value = vol || 0.5; s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(); }
+function tone(f0, f1, dur, type, vol){ const a = ac(); if(!a || !settings.sound) return; const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, a.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), a.currentTime + dur);
+  g.gain.setValueAtTime(vol || 0.3, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur + .02); }
+const SFX = {
+  kick:p=>{ noise(0.08, 500, 160, 'lowpass', 0.8 + p*0.4); tone(140, 60, 0.12, 'sine', 0.5); },
+  cheer:()=>{ noise(1.8, 1100, 800, 'bandpass', 0.45); setTimeout(()=>noise(1.2, 1300, 900, 'bandpass', 0.3), 300); },
+  groan:()=>{ noise(1.1, 500, 250, 'bandpass', 0.35); tone(200, 120, 0.8, 'sawtooth', 0.03); },
+  post:()=>{ tone(880, 860, 0.5, 'triangle', 0.18); tone(1320, 1300, 0.4, 'sine', 0.1); },
+  thud:()=>noise(0.08, 260, 120, 'lowpass', 0.4),
+};
+
+// ---------- game state ----------
+let mode = 'challenge', state = 'menu', stT = 0, now = 0, kick = null, ball = null, goals = 0, lives = 3, level = 0, longest = 0, kicks = [], resShown = false, resultAt = 0;
+let player = 'Player', bestScore = 0, bestLong = 0;
+function startGame(m){
+  mode = m; player = myName(); goals = 0; lives = 3; level = 0; longest = 0; kicks = [];
+  bestScore = Math.max(0, ...loadL('score').filter(x=>x.name===player).map(x=>x.a)); bestLong = Math.max(0, ...loadL('long').filter(x=>x.name===player).map(x=>x.d));
+  ['menu', 'endScreen', 'board', 'pauseScreen', 'howScreen'].forEach(id=>$(id).classList.add('hidden'));
+  ac(); E.setSeed(1 + Math.floor(Math.random()*1e9)); newKick(true);
+}
+function newKick(first, same){
+  if(!same) kick = E.newKick(level); setCam(kick);
+  ball = null; state = 'aim'; stT = now; resShown = false; trail = [];
+  $('retryBtn').classList.add('hidden');
+  const side = Math.abs(kick.x) < 1 ? 'in front of the posts' : `${Math.abs(kick.x).toFixed(0)} m ${kick.x < 0 ? 'left' : 'right'}`;
+  hint((first ? '<b>Flick up</b> to kick. Curve the flick to bend it. ' : '') + `${kick.z.toFixed(0)} m out, ${side} · <b>${E.kickDist(kick).toFixed(0)} m</b> kick`);
+  renderHud(); renderWind();
+}
+function renderHud(){
+  $('who').innerHTML = `<b>${esc(player)}</b><br><span>${mode==='challenge' ? `Kick ${kicks.length + 1} · <span style="color:#e8433b;letter-spacing:1px">${'♥'.repeat(lives)}${'♡'.repeat(Math.max(0, 3 - lives))}</span>` : 'Practice'}</span>`;
+  $('recs').innerHTML = `Goals <b>${goals}</b>` + (mode==='challenge' ? `<br><span style="opacity:.75">Best ${bestScore}</span>` : '') + (longest ? `<br><span style="opacity:.75">Longest ${longest.toFixed(0)} m</span>` : '');
+}
+function hint(h){ $('hint').innerHTML = h; }
+let msgTimer = 0;
+function flash(t, small, dur, col){ $('msg').innerHTML = `<span style="color:${col || '#fff'}">${esc(t)}</span>` + (small ? `<small>${esc(small)}</small>` : ''); $('msg').classList.add('show'); clearTimeout(msgTimer); msgTimer = setTimeout(()=>$('msg').classList.remove('show'), (dur || 1.5)*1000); }
+
+// ---------- wind ----------
+function renderWind(){
+  const w = kick.wind, c = $('windCv'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64);
+  $('windTxt').textContent = w.s < 0.3 ? 'No wind' : Math.round(w.s*3.6) + ' km/h';
+  g.strokeStyle = '#1a1530'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.stroke();
+  if(w.s < 0.3) return;
+  // as you look at the posts: across = right of the screen, along = away from you (up the screen)
+  const ax = w.x*cam.r.x + w.z*cam.r.z, al = w.x*cam.fh.x + w.z*cam.fh.z, L = Math.hypot(ax, al), ux = ax/L, uy = -al/L, k = 8 + Math.min(1, w.s/12)*14;
+  g.fillStyle = w.s > 8 ? '#e8433b' : w.s > 4 ? '#ff8a1f' : '#2f9e4a'; g.strokeStyle = g.fillStyle; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(32 - ux*k, 32 - uy*k); g.lineTo(32 + ux*k, 32 + uy*k); g.stroke();
+  g.beginPath(); g.moveTo(32 + ux*(k + 6), 32 + uy*(k + 6)); g.lineTo(32 + ux*k - uy*7, 32 + uy*k + ux*7); g.lineTo(32 + ux*k + uy*7, 32 + uy*k - ux*7); g.fill();
+}
+
+// ---------- camera: behind the ball, looking at the posts ----------
+const cam = {x:0, y:0, z:0, f:{}, r:{}, u:{}, fh:{}, F:500};
+function setCam(k){
+  const L = Math.hypot(k.x, k.z), gx = -k.x/L, gz = -k.z/L, back = 4.6;
+  cam.x = k.x - gx*back; cam.y = 1.45; cam.z = k.z - gz*back;
+  const tx = 0 - cam.x, ty = 3.4 - cam.y, tz = 0 - cam.z, tl = Math.hypot(tx, ty, tz);
+  cam.f = {x:tx/tl, y:ty/tl, z:tz/tl};
+  const rl = Math.hypot(cam.f.z, cam.f.x); cam.r = {x:-cam.f.z/rl, y:0, z:cam.f.x/rl};
+  cam.u = {x:cam.r.y*cam.f.z - cam.r.z*cam.f.y, y:cam.r.z*cam.f.x - cam.r.x*cam.f.z, z:cam.r.x*cam.f.y - cam.r.y*cam.f.x};
+  cam.fh = {x:gx, z:gz};
+  cam.F = Math.max(H*0.95, W*0.62);
+}
+const NEAR = 0.25;
+function toCam(x, y, z){ const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z; return [dx*cam.r.x + dy*cam.r.y + dz*cam.r.z, dx*cam.u.x + dy*cam.u.y + dz*cam.u.z, dx*cam.f.x + dy*cam.f.y + dz*cam.f.z]; }
+const scr = c=>[W/2 + c[0]/c[2]*cam.F, H*0.47 - c[1]/c[2]*cam.F, c[2]];
+function proj(x, y, z){ const c = toCam(x, y, z); return c[2] < NEAR ? null : scr(c); }
+// a filled polygon in the world, clipped against the near plane
+function poly(pts, fill){
+  const cp = pts.map(p=>toCam(p[0], p[1], p[2])), out = [];
+  for(let i = 0; i < cp.length; i++){ const a = cp[i], b = cp[(i + 1) % cp.length], ia = a[2] >= NEAR, ib = b[2] >= NEAR;
+    if(ia) out.push(a); if(ia !== ib){ const t = (NEAR - a[2])/(b[2] - a[2]); out.push([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, NEAR]); } }
+  if(out.length < 3) return; ctx.fillStyle = fill; ctx.beginPath(); out.forEach((c, i)=>{ const s = scr(c); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); ctx.fill();
+}
+function seg(a, b, wm, col, minW){
+  let A = toCam(a[0], a[1], a[2]), B = toCam(b[0], b[1], b[2]);
+  if(A[2] < NEAR && B[2] < NEAR) return;
+  if(A[2] < NEAR){ const t = (NEAR - A[2])/(B[2] - A[2]); A = [A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t, NEAR]; }
+  if(B[2] < NEAR){ const t = (NEAR - B[2])/(A[2] - B[2]); B = [B[0] + (A[0] - B[0])*t, B[1] + (A[1] - B[1])*t, NEAR]; }
+  const sa = scr(A), sb = scr(B), w = wm*cam.F/((A[2] + B[2])/2);
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(minW || 1, w); ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(sa[0], sa[1]); ctx.lineTo(sb[0], sb[1]); ctx.stroke();
+}
+
+// ---------- flicking ----------
+let touch = null, swipeFx = null;
+cv.addEventListener('pointerdown', e=>{ ac(); if(touch) return; touch = {id:e.pointerId, pts:[[e.clientX, e.clientY, performance.now()/1000]]}; try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  if(state==='result' && now - stT > 0.6) advance(); });
+cv.addEventListener('pointermove', e=>{ if(!touch || e.pointerId!==touch.id) return; touch.pts.push([e.clientX, e.clientY, performance.now()/1000]); if(touch.pts.length > 120) touch.pts.splice(1, 1); });
+const endTouch = e=>{ if(!touch || e.pointerId!==touch.id) return; const t = touch; touch = null; t.pts.push([e.clientX, e.clientY, performance.now()/1000]); if(state==='aim') flick(t.pts); };
+cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', e=>{ touch = null; });
+function readFlick(P){
+  // ignore a still finger before the flick: start from the last point that hadn't moved much
+  let s = 0; for(let i = 1; i < P.length; i++){ if(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) < 1.5 && i < P.length - 3) s = i; }
+  const Q = P.slice(s), a = Q[0], b = Q[Q.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  const dur = Math.max(0.03, b[2] - a[2]), sp = L/dur/H;
+  let off = 0; for(const q of Q){ const o = (dx*(q[1] - a[1]) - dy*(q[0] - a[0]))/Math.max(1, L); if(Math.abs(o) > Math.abs(off)) off = o; }
+  const bend = off/Math.max(1, L), spin = Math.abs(bend) < 0.035 ? 0 : Math.max(-1, Math.min(1, -bend*5));   // bulging one way → swerves the other (the way the flick curls at the end)
+  return {dx, dy, L, sp, power:Math.max(0.08, Math.min(1, (sp - 0.6)/3.0)), yaw:Math.max(-0.5, Math.min(0.5, Math.atan2(dx, -dy)*0.5)), spin, pts:Q};
+}
+function flick(P){
+  const f = readFlick(P);
+  if(-f.dy < H*0.06){ if(f.L > 20) hint('<b>Flick up</b> the screen, towards the posts.'); return; }
+  swipeFx = {pts:f.pts, t:now};
+  ball = E.launch(kick, f.yaw, f.power, f.spin); state = 'fly'; stT = now; SFX.kick(f.power);
+  hint(`Power ${Math.round(f.power*100)}% · ${Math.abs(f.yaw*180/Math.PI) < 0.5 ? 'straight' : (Math.abs(f.yaw*180/Math.PI)).toFixed(1) + '° ' + (f.yaw < 0 ? 'left' : 'right')}` + (f.spin ? ` · curling ${f.spin < 0 ? 'left' : 'right'} ${Math.round(Math.abs(f.spin)*100)}%` : ''));
+}
+
+// ---------- results ----------
+const MISS = {short:'Short!', wideL:'Wide left!', wideR:'Wide right!', post:'Off the post!', bar:'Off the bar!', under:'Under the bar!'};
+function onResult(res){
+  resShown = true; const d = E.kickDist(kick);
+  if(res==='goal'){ SFX.cheer(); flash(ball.how==='bar' ? 'OVER! Off the bar' : 'GOAL!', `${d.toFixed(0)} m conversion`, 1.8, '#3ddc5a'); }
+  else { SFX.groan(); flash(MISS[res] || 'Missed!', '', 1.6, '#ff8a8a'); }
+}
+function finishKick(){
+  const res = ball.res || 'short', d = E.kickDist(kick), good = res==='goal';
+  kicks.push({d, good}); state = 'result'; stT = now;
+  if(good){ goals++; level++; if(d > longest) longest = d; recordLong(d); }
+  else if(mode==='challenge') lives--;
+  else $('retryBtn').classList.remove('hidden');
+  renderHud();
+}
+function advance(){
+  if(state!=='result') return;
+  if(mode==='challenge' && lives <= 0){ endGame(); return; }
+  newKick();
+}
+$('retryBtn').onclick = ()=>{ if(state==='result') newKick(false, true); };
+
+// ---------- update ----------
+let trail = [];
+function update(dt){
+  if(state==='fly'){
+    E.step(ball, kick.wind, dt);
+    for(const ev of ball.ev){ if(ev==='post' || ev==='bar') SFX.post(); else if(ev==='bounce') SFX.thud(); } ball.ev.length = 0;
+    trail.push([ball.x, ball.y, ball.z]); if(trail.length > 90) trail.shift();
+    if(ball.res && !resShown) onResult(ball.res);
+    if(ball.state==='done' || (ball.res && ball.t > 2.6) || ball.t > 6){ if(!resShown) onResult(ball.res || 'short'); finishKick(); }
+  }
+  else if(state==='result' && now - stT > 2.2 && mode==='challenge' && !anyOverlay()) advance();
+  else if(state==='result' && now - stT > 2.2 && mode==='practice' && ball && ball.res==='goal' && !anyOverlay()) advance();
+}
+
+// ---------- drawing ----------
+function draw(){
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sk = ctx.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#3f8fe8'); sk.addColorStop(0.6, '#bfe6ff'); ctx.fillStyle = sk; ctx.fillRect(0, 0, W, H);
+  if(!kick) return;
+  // stands behind the posts and down both sides
+  const STAND = '#3a4566', ROW = '#56658f';
+  poly([[-90, 0, -24], [90, 0, -24], [90, 22, -40], [-90, 22, -40]], STAND);
+  poly([[-55, 0, -24], [-55, 0, 120], [-75, 20, 120], [-75, 20, -40]], STAND);
+  poly([[55, 0, -24], [55, 0, 120], [75, 20, 120], [75, 20, -40]], STAND);
+  for(let k = 1; k < 6; k++){ const y = k*3.6, dz = -24 - k*16/5.5, dx = 55 + k*20/5.5;
+    seg([-90, y, dz], [90, y, dz], 0.4, ROW); seg([-dx, y, dz], [-dx, y, 120], 0.4, ROW); seg([dx, y, dz], [dx, y, 120], 0.4, ROW); }
+  // crowd speckle on the far stand
+  for(let i = 0; i < 260; i++){ const x = -85 + (i*37.3 % 170), k = (i*7) % 5 + 0.6, y = k*3.6 + 1.2, z = -24 - k*16/5.5; const p = proj(x, y, z); if(!p) continue;
+    const r = Math.max(1, 0.45*cam.F/p[2]); ctx.fillStyle = ['#ffcc1f', '#fff', '#e8433b', '#19c2c9', '#ff4f9a'][i % 5]; ctx.fillRect(p[0], p[1] + (state==='result' && ball && ball.res==='goal' ? Math.sin(now*12 + i)*r : 0), r, r); }
+  // grass
+  poly([[-55, 0, -24], [55, 0, -24], [55, 0, 140], [-55, 0, 140]], '#3f9a46');
+  poly([[-35, 0, -12], [35, 0, -12], [35, 0, 120], [-35, 0, 120]], '#4caf50');
+  for(let z = -10; z < 120; z += 10) poly([[-35, 0, z], [35, 0, z], [35, 0, z + 5], [-35, 0, z + 5]], '#55b85a');
+  // lines
+  const L = (a, b)=>seg(a, b, 0.12, '#f4f4f4', 1);
+  L([-35, 0, -12], [-35, 0, 120]); L([35, 0, -12], [35, 0, 120]); L([-35, 0, 0], [35, 0, 0]); L([-35, 0, -12], [35, 0, -12]); L([-35, 0, 22], [35, 0, 22]); L([-35, 0, 50], [35, 0, 50]);
+  for(const zz of [40, 60]) for(let x = -35; x < 35; x += 4) L([x, 0, zz], [x + 2, 0, zz]);
+  for(const xx of [-30, -20, 20, 30]) for(let z = 2; z < 60; z += 6) L([xx, 0, z], [xx, 0, z + 2]);
+  // the tee spot
+  if(!ball || ball.z > kick.z - 0.5 || true){ const t = proj(kick.x, 0, kick.z); if(t){ const r = Math.max(3, 0.12*cam.F/t[2]); ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(t[0] - r, t[1]); ctx.lineTo(t[0] + r, t[1]); ctx.lineTo(t[0] + r*0.4, t[1] - r*1.1); ctx.lineTo(t[0] - r*0.4, t[1] - r*1.1); ctx.fill(); } }
+  // ball behind the posts is drawn before them
+  const behind = ball && ball.z < 0;
+  if(behind) drawBall();
+  drawPosts();
+  if(!behind) drawBall();
+  // flick trail
+  if(swipeFx && now - swipeFx.t < 0.4){ const a = 1 - (now - swipeFx.t)/0.4; ctx.strokeStyle = `rgba(255,255,255,${0.75*a})`; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); swipeFx.pts.forEach((p, i)=>i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+  // aiming hint: a soft arrow up from the ball before the first kick
+  if(state==='aim' && kicks.length===0){ const b = proj(kick.x, 0.16, kick.z); if(b){ const y = b[1] - 40 - ((now*90) % 80); ctx.globalAlpha = 0.6 + 0.4*Math.sin(now*5); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(b[0], y - 22); ctx.lineTo(b[0] - 16, y); ctx.lineTo(b[0] + 16, y); ctx.fill(); ctx.globalAlpha = 1; } }
+}
+function drawPosts(){
+  const pw = 0.14, w = kick.wind;
+  for(const s of [-1, 1]){
+    seg([s*E.HALF, 0, 0], [s*E.HALF, E.POST_H, 0], pw, '#fafafa', 2);
+    seg([s*E.HALF, 0, 0], [s*E.HALF, 2.0, 0], 0.5, '#2f6fe0', 3);    // padding
+    // flags blowing with the wind
+    const top = proj(s*E.HALF, E.POST_H, 0); if(top && w.s > 0.3){ const fl = 1.1 + w.s*0.12, wl = w.s, fx = w.x/wl, fz = w.z/wl, wave = Math.sin(now*(4 + w.s) + s)*0.25;
+      const a = proj(s*E.HALF + fx*fl, E.POST_H - 0.3 + wave, fz*fl), b = proj(s*E.HALF, E.POST_H - 0.7, 0);
+      if(a && b){ ctx.fillStyle = '#ff4f9a'; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.fill(); } }
+  }
+  seg([-E.HALF, E.BAR, 0], [E.HALF, E.BAR, 0], pw, '#fafafa', 2);
+}
+function drawBall(){
+  const b = ball || {x:kick.x, y:0.16 + 0.12, z:kick.z, t:0, vy:0};
+  // shadow
+  const sh = proj(b.x, 0, b.z); if(sh){ const r = Math.max(2, 0.2*cam.F/sh[2]); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], r*1.3, r*0.45, 0, 0, 7); ctx.fill(); }
+  if(ball && trail.length > 1){ ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineCap = 'round'; ctx.beginPath(); let s = 0; trail.forEach(q=>{ const p = proj(q[0], q[1], q[2]); if(!p) return; ctx.lineWidth = Math.max(1.5, 0.1*cam.F/p[2]); s++ ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+  const p = proj(b.x, b.y, b.z); if(!p) return;
+  const r = Math.max(3, 0.16*cam.F/p[2]), spin = ball ? b.t*14 : 0;
+  ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(ball ? spin : -0.15);
+  const ry = ball ? r*(0.66 + 0.4*Math.abs(Math.sin(spin*0.5))) : r*0.66;
+  ctx.fillStyle = '#fafafa'; ctx.strokeStyle = '#1a1530'; ctx.lineWidth = Math.max(1.2, r*0.12); ctx.beginPath(); ctx.ellipse(0, 0, ry, r*1.05, 0, 0, 7); ctx.fill(); ctx.stroke();
+  if(r > 6){ ctx.strokeStyle = '#e8433b'; ctx.lineWidth = Math.max(1, r*0.14); ctx.beginPath(); ctx.ellipse(0, 0, ry*0.55, r*0.98, 0, -1.2, 1.2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, ry*0.55, r*0.98, 0, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ---------- loop ----------
+let last = performance.now(), paused = false;
+function frame(t){ const dt = Math.min(0.05, Math.max(0, (t - last)/1000)); last = t;
+  if(!paused){ now += dt; try{ update(dt); }catch(err){ hint('⚠️ ' + esc(err.message)); console.error(err); } }
+  try{ draw(); }catch(err){ console.error(err); }
+  requestAnimationFrame(frame); }
+const anyOverlay = ()=>['menu', 'howScreen', 'endScreen', 'board', 'pauseScreen'].some(id=>!$(id).classList.contains('hidden'));
+$('menuBtn').onclick = ()=>{ if(state==='menu') return; paused = true; $('pauseScreen').classList.remove('hidden'); };
+$('pResume').onclick = ()=>{ paused = false; $('pauseScreen').classList.add('hidden'); };
+$('pHow').onclick = ()=>$('howScreen').classList.remove('hidden');
+$('pQuit').onclick = ()=>{ paused = false; toMenu(); };
+function toMenu(){ ['endScreen', 'board', 'pauseScreen', 'howScreen'].forEach(id=>$(id).classList.add('hidden')); $('menu').classList.remove('hidden'); state = 'menu'; ball = null; hint('Pick a mode to start kicking.'); }
+$('mChallenge').onclick = ()=>{ $('nameIn').onchange(); startGame('challenge'); };
+$('mPractice').onclick = ()=>{ $('nameIn').onchange(); startGame('practice'); };
+$('mHow').onclick = ()=>$('howScreen').classList.remove('hidden');
+$('howClose').onclick = ()=>$('howScreen').classList.add('hidden');
+if(!/\/rugby\/?/.test(location.pathname)) $('gamesBar').classList.add('hidden');
+
+// ---------- full time ----------
+async function endGame(){
+  state = 'end';
+  const pts = goals*2, made = kicks.filter(k=>k.good);
+  $('endTitle').textContent = goals > bestScore && bestScore > 0 ? '⭐ New best!' : '🏉 Full time';
+  $('endBody').innerHTML = `<div class="big">${goals} goal${goals===1 ? '' : 's'}</div><div style="text-align:center;font-size:13px;opacity:.8">${pts} points from ${kicks.length} kicks · longest <b>${made.length ? Math.max(...made.map(k=>k.d)).toFixed(0) : 0} m</b></div>
+    <div class="bars">${kicks.map(k=>`<div class="${k.good ? '' : 'miss'}" style="height:${Math.max(8, k.d/55*100)}%"></div>`).join('')}</div>
+    <div style="font-size:11px;text-align:center;opacity:.7">each kick's distance · red = missed</div>
+    <div id="rank" style="font-size:13px;text-align:center;margin-top:6px;opacity:.85"></div>`;
+  $('endScreen').classList.remove('hidden');
+  const r = await recordScore(); if(r.rank) $('rank').innerHTML = `World rank <b>#${r.rank}</b>`;
+}
+$('endAgain').onclick = ()=>startGame(mode);
+$('endMenu').onclick = toMenu;
+$('endBoard').onclick = ()=>openBoard('score');
+
+// ================= leaderboard =================
+// Shares the Home Run Derby collections so no new Firebase rules are needed: entries end with an invisible U+2064
+// in 'how'. Most goals → hr_sets (a = goals, b = longest goal in m); longest goal → hr_hits (d = metres).
+const FB_CONFIG = {apiKey:'AIzaSyDv3JfyJWQ6BFJ03WQIK4OJ4OnQWNY5uNo', authDomain:'javelin-toss-fe81d.firebaseapp.com', projectId:'javelin-toss-fe81d', storageBucket:'javelin-toss-fe81d.firebasestorage.app', messagingSenderId:'310679295817', appId:'1:310679295817:web:65a93e4940e62a5ae5ac98'};
+const MK = '⁤', isMine = how=>String(how || '').endsWith(MK);
+const cloud = {db:null, loading:null, Q:'ck-cloudq'}, LB = {score:'ck-scores', long:'ck-long'}, COL = {score:'hr_sets', long:'hr_hits'};
+function cloudInit(){
+  if(cloud.db) return Promise.resolve(cloud.db); if(cloud.loading) return cloud.loading;
+  const load = src=>new Promise((ok, bad)=>{ try{ const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ()=>bad(new Error('offline')); document.head.appendChild(sc); }catch(e){ bad(e); } });
+  cloud.loading = (window.firebase && firebase.firestore ? Promise.resolve() : load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(()=>load('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')))
+    .then(()=>{ const app = firebase.apps.find(a=>a.name==='ck') || firebase.initializeApp(FB_CONFIG, 'ck'); cloud.db = app.firestore(); return cloud.db; })
+    .catch(e=>{ cloud.loading = null; throw e; });
+  return cloud.loading;
+}
+function cloudQ(){ try{ return JSON.parse(localStorage.getItem(cloud.Q)) || []; }catch(e){ return []; } }
+function cloudSetQ(q){ try{ localStorage.setItem(cloud.Q, JSON.stringify(q.slice(-30))); }catch(e){} }
+const valOf = it=>it.k==='long' ? it.d.d : it.d.a;
+function sentAll(){ try{ return JSON.parse(localStorage.getItem('ck-sent')) || {}; }catch(e){ return {}; } }
+function markSent(k, n, v){ const o = sentAll(); if(v > (o[k + '|' + n] || 0)){ o[k + '|' + n] = v; try{ localStorage.setItem('ck-sent', JSON.stringify(o)); }catch(e){} } }
+function queueBest(k, d){ const v = valOf({k, d}); if(!(v > 0)) return false; const q = cloudQ(), waiting = Math.max(0, ...q.filter(it=>it.k===k && it.d.n===d.n).map(valOf));
+  if(v <= Math.max(sentAll()[k + '|' + d.n] || 0, waiting)) return false; cloudSetQ(q.filter(it=>!(it.k===k && it.d.n===d.n)).concat([{k, d}])); return true; }
+let flushing = null;
+function cloudFlush(){ if(!flushing) flushing = flushNow().finally(()=>{ flushing = null; }); return flushing; }
+async function flushNow(){ const q = cloudQ(); if(!q.length) return; const db = await cloudInit(), done = [];
+  for(const it of q){ try{ await db.collection(COL[it.k]).add(Object.assign({}, it.d, {t:firebase.firestore.FieldValue.serverTimestamp()})); markSent(it.k, it.d.n, valOf(it)); done.push(it); }catch(e){ it.err = (e && (e.code || e.message)) || 'error'; it.tries = (it.tries || 0) + 1; } }
+  const same = (a, b)=>a.k===b.k && a.d.n===b.d.n; cloudSetQ(cloudQ().filter(it=>!done.some(d=>same(d, it) && valOf(d) >= valOf(it)))); }
+setTimeout(()=>{ if(cloudQ().length) cloudFlush().catch(()=>{}); }, 3000);
+function loadL(k){ try{ return JSON.parse(localStorage.getItem(LB[k])) || []; }catch(e){ return []; } }
+function saveL(k, a){ try{ localStorage.setItem(LB[k], JSON.stringify(a.slice(0, 30))); }catch(e){} }
+function recordLong(d){
+  d = Math.round(d*10)/10; const L_ = loadL('long'); L_.push({name:player, d, how:mode==='challenge' ? 'Challenge' : 'Practice', when:Date.now()}); L_.sort((a, b)=>b.d - a.d); saveL('long', L_);
+  if(d > bestLong){ if(bestLong > 0) setTimeout(()=>hint(`⭐ Your longest ever conversion: <b>${d.toFixed(0)} m</b>`), 900); bestLong = d; }
+  if(queueBest('long', {n:player, d, how:(mode==='challenge' ? 'Challenge' : 'Practice') + MK})) cloudFlush().catch(()=>{});
+}
+async function recordScore(){
+  if(mode!=='challenge' || goals <= 0) return {};
+  const b = Math.round(longest*10)/10, S = loadL('score'); S.push({name:player, a:goals, b, how:'Challenge', when:Date.now()}); S.sort((x, y)=>y.a - x.a); saveL('score', S);
+  queueBest('score', {n:player, a:goals, b, how:'Challenge' + MK});
+  try{ await cloudFlush(); const db = await cloudInit(); return {rank:(await db.collection('hr_sets').where('a', '>', goals).orderBy('a', 'desc').limit(300).get()).docs.filter(x=>isMine(x.get('how'))).length + 1}; }catch(e){ return {}; }
+}
+let boardKind = 'score', boardWho = 'world', boardReq = 0;
+function openBoard(k){ if(k) boardKind = k; renderBoard(); $('board').classList.remove('hidden'); }
+function renderBoard(){
+  document.querySelectorAll('[data-bk]').forEach(b=>{ b.classList.toggle('on', b.dataset.bk===boardKind); b.onclick = ()=>{ boardKind = b.dataset.bk; renderBoard(); }; });
+  document.querySelectorAll('[data-bw]').forEach(b=>{ b.classList.toggle('on', b.dataset.bw===boardWho); b.onclick = ()=>{ boardWho = b.dataset.bw; renderBoard(); }; });
+  const sc = boardKind==='score', dd = t=>new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short'});
+  const drawRows = rows=>{ $('boardList').innerHTML = rows.length ? rows.slice(0, 10).map((e, i)=>`<tr><td>${i===0 ? '🏆' : i + 1}</td><td>${esc(e.name)}<br><span style="font-size:11px;opacity:.7">${sc ? (e.b ? 'longest ' + Number(e.b).toFixed(0) + ' m · ' : '') : esc(String(e.how || '').replace(MK, '')) + ' · '}${dd(e.when)}</span></td><td style="text-align:right;font-weight:700;font-size:17px">${sc ? e.a + ' goal' + (e.a==1 ? '' : 's') : Number(e.d).toFixed(1) + ' m'}</td></tr>`).join('')
+    : `<tr><td>–</td><td>Nothing yet. ${sc ? 'Finish a Challenge to get on the board!' : 'Kick a goal to get on the board!'}</td><td></td></tr>`; };
+  $('boardFoot').textContent = (sc ? 'Most goals in one Challenge (three misses and out).' : 'Longest successful conversion, Challenge or Practice.') + (boardWho==='world' ? ' Everyone, every phone.' : ' This phone only.');
+  const wait = cloudQ().filter(it=>it.k===boardKind); if(wait.length) $('boardFoot').textContent += ' ⏳ Waiting to send: ' + wait.map(it=>`${it.d.n} ${valOf(it)}` + (it.err ? ` (${it.err})` : '')).join(', ');
+  if(boardWho==='phone'){ drawRows(loadL(boardKind)); return; }
+  const my = ++boardReq; $('boardList').innerHTML = '<tr><td>…</td><td>Loading…</td><td></td></tr>';
+  cloudFlush().catch(()=>{}).then(()=>cloudInit()).then(db=>db.collection(COL[boardKind]).orderBy(sc ? 'a' : 'd', 'desc').limit(300).get()).then(snap=>{ if(my!==boardReq) return;
+    drawRows(snap.docs.filter(x=>isMine(x.get('how'))).map(x=>({name:String(x.get('n') || 'Player'), a:Number(x.get('a')), b:Number(x.get('b') || 0), d:Number(x.get('d')), how:String(x.get('how') || ''), when:(x.get('t') && x.get('t').toMillis) ? x.get('t').toMillis() : Date.now()}))); })
+    .catch(()=>{ if(my===boardReq) $('boardList').innerHTML = '<tr><td>📡</td><td>Couldn\'t reach the leaderboard. Check your connection, or look at This phone.</td><td></td></tr>'; });
+}
+$('mBoard').onclick = ()=>openBoard();
+$('boardClose').onclick = ()=>$('board').classList.add('hidden');
+
+resize(); kick = E.newKick(0); setCam(kick); renderWind();
+hint('Pick a mode to start kicking.');
+requestAnimationFrame(frame);
+window.__ck = {get state(){ return state; }, get ball(){ return ball; }, get kick(){ return kick; }, get goals(){ return goals; }, get lives(){ return lives; }, get kicks(){ return kicks; }, proj, flick, readFlick, startGame, advance};
+})();
+</script>
+<script>
+// full screen: a button in the menus; once switched on it comes back with the first tap after moving between games
+(()=>{ const d = document, el = d.documentElement, LAND = true;
+const can = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+const on = ()=>!!(d.fullscreenElement || d.webkitFullscreenElement);
+const lock = ()=>{ if(LAND) try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+function enter(){ try{ const r = el.requestFullscreen || el.webkitRequestFullscreen, p = r.call(el, {navigationUI:'hide'}); if(p && p.then) p.then(lock, ()=>{}); else lock(); }catch(e){} }
+function exit(){ try{ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }catch(e){} }
+const want = v=>{ try{ localStorage.setItem('games-fullscreen', v ? '1' : ''); }catch(e){} };
+const wanted = ()=>{ try{ return localStorage.getItem('games-fullscreen')==='1'; }catch(e){ return false; } };
+function render(){ d.querySelectorAll('.fsBtn').forEach(b=>{ if(!can){ b.style.display = 'none'; return; } b.textContent = '⛶ Full screen: ' + (on() ? 'On' : 'Off'); b.classList.toggle('on', on()); }); }
+d.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('.fsBtn'); if(!b) return; if(on()){ want(false); exit(); } else { want(true); enter(); } });
+let tried = false;
+d.addEventListener('pointerdown', e=>{ if(!can || tried || !wanted() || on() || (e.target.closest && e.target.closest('.fsBtn'))) return; tried = true; enter(); }, true);
+d.addEventListener('fullscreenchange', render); d.addEventListener('webkitfullscreenchange', render);
+render();
+})();
+</script>
+<script id="verCheck">(()=>{ const B = '1795988662'; try{ fetch('version.txt?' + Date.now(), {cache:'no-store'}).then(r=>r.ok ? r.text() : '').then(t=>{ t = t.trim();
+  if(!/^\d+$/.test(t) || t===B || sessionStorage.getItem('reloaded-' + t)) return; sessionStorage.setItem('reloaded-' + t, '1');
+  const q = new URLSearchParams(location.search); q.set('v', t); location.replace(location.pathname + '?' + q + location.hash); }).catch(()=>{}); }catch(e){} })();</script>
+</body>
+</html>
